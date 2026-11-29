@@ -143,7 +143,7 @@ The honest limits — this is a lock on Codex, not on the person at the keyboard
   `~/.codex/`) except the kit's Stoily sign-in; the sandbox limits writes and shell network, not reads.
 - **Codex can ASK to run a command outside its sandbox** (approval "on request"). A yes gives that
   command the network and the Codespace's GitHub access. Answer No to everything except the kit's
-  `save`, `photos`, `upload-images <host>`, `site-check <host>`, `shots <host>` and `language <code>` — and read the command line first: exactly
+  `save`, `photos`, `upload-images <host>`, `site-check <host>` and `shots <host>` — and read the command line first: exactly
   that program, no `&&`, no other program, no environment variable in front of it. `site-check`'s line
   names the host it will reach: approve it only when that is THIS store's storefront (a host outside
   Stoily's store zone also needs `--custom-domain` on the line). Any helper approval is also a
@@ -152,8 +152,7 @@ The honest limits — this is a lock on Codex, not on the person at the keyboard
   upload.wikimedia.org and its previews on thumb.wikimedia.org; and the licence Commons states); `upload-images <host>` → only the host named on its line, which must be the folder's
   committed HOST, and only images it re-encoded itself (re-encoding strips metadata and appended
   bytes — it is not a content guard: data hidden in the pixels survives); `site-check` and `shots` → only the
-  host named on its line (this store's own); `language` → only `zh-HK` or `off`, this Codespace's reply
-  language (nothing else changes). `save` refuses to re-bind a folder: a folder's STORE_ID never changes, and
+  host named on its line (this store's own). `save` refuses to re-bind a folder: a folder's STORE_ID never changes, and
   a change to STORE_ID, NAME or HOST in `AGENTS.md` is refused (the kit refreshes NAME and HOST from
   Stoily itself).
 - **The Stoily sign-in is the kit's, not Codex's.** It lives in `/workspaces/.stoily-kit/` (private
@@ -190,8 +189,8 @@ The honest limits — this is a lock on Codex, not on the person at the keyboard
 - **Auto mode (on by default; `"auto": "off"` turns it off) removes the human check on the kit's
   PROGRAMS.** Everything above about reading the command line before you approve stops applying to
   them: Codex asks `go` for them instead of you, and `go` runs them (`save`, `photos`,
-  `upload-images`, `site-check`, `fetch-site`, `shots` and `language` in a store folder; only
-  `open-store` (or its older name `new-client`), `move` and `language` in the lobby) with their network
+  `upload-images`, `site-check`, `fetch-site` and `shots` in a store folder; only
+  `open-store` (or its older name `new-client`) and `move` in the lobby) with their network
   and the Codespace's GitHub access. The LIVE Stoily changes ask exactly as with auto off: Codex shows
   what will change and waits for your yes in the chat (Codex's own click comes only before
   `create_store` and `publish_all_drafts`). Whatever Codex writes into a
@@ -236,8 +235,7 @@ agency), each person's own Stoily role on each store, and GitHub's repo permissi
 | `photos fetch <plan.json>` / `photos finish <picks.json>` | licence-safe photos from Wikimedia Commons: previews + contact sheets in `source/photos/`, then crops in `stoily/assets/` + credits in `stoily/assets/sources.json` |
 | `upload-images sizes` / `upload-images <host>` | `sizes` (offline, Codex runs it): the re-encoded size of each `stoily/assets/` image, for `create_image_upload`. `<host>`: send each image, RE-ENCODED (never the file as read; metadata stripped, not a content guard), to the one-shot upload URLs in `stoily/assets/uploads.json` — only `…/uploads/<host>/<token>` URLs, `<host>` = this folder's COMMITTED HOST (no sign-in read) |
 | `site-check <host> [--custom-domain]` | read the live storefront against `stoily/site-check.json`: `<host>` must be this folder's HOST (and on Stoily's store zone, else `--custom-domain`); a table, exit 1 on a ❌ |
-| `language zh-HK` / `language off` / `language` | this Codespace's reply language (kit 3.15.2): `zh-HK` = Codex replies in Hong Kong written Chinese, `off` = as before, no argument = show it. Chat only, never the store's own language ([Reply language](#reply-language-kit-3152)) |
-| `logo <in.svg> <out.png>` | render an SVG wordmark (Chinese via Noto CJK HK) to a PNG, offline — Codex runs it in its sandbox |
+| `logo <in.svg> <out.png>` | render an SVG wordmark (Chinese via Noto CJK TC or SC) to a PNG, offline — Codex runs it in its sandbox |
 | `setup` | re-apply the lock (the Feature runs it on create and on every start) |
 
 ## Set up an org (all on github.com)
@@ -439,9 +437,9 @@ said in Codex — no terminal:
   ("set up a store" means the same, and so do the older "set up a client" and "add a client").
   Codex lists your Stoily stores by number; answer with the number, the name or the domain. Codex shows that store's card and
   asks "Is this the store? Say yes to open it." Only a yes opens it — yes, y, yeah, yep, correct,
-  that's it, ok, okay, 是, 對, 对, 係, 好, 好的, 可以, 確定, 确定, 同意, 冇問題, 無問題, 沒問題, 没问题 (the
-  whole reply, in any case; a trailing 呀, 啊, 喇, 啦, 吖, 囉, la, !, ！, 。, . or ~ is fine, so 好呀 and OK! count;
-  a reply with a negation or a question in it, such as 唔確定 or 好唔好？, never does; kit 3.15.2); a
+  that's it, ok, okay, 是, 對, 对, 好, 好的, 可以, 確定, 确定, 同意, 沒問題, 没问题 (the
+  whole reply, in any case; a trailing 呀, 啊, 啦, !, ！, 。, . or ~ is fine, so 好呀 and OK! count;
+  a reply with a negation or a question in it, such as 不確定 or 好不好？, never does; kit 3.24.0); a
   number or a name only shows a card. Codex takes the store's id from Stoily:
   you never type it, and you never name the store (Stoily does). A store with no GitHub repo yet gets
   its private repo `<org>/store-<storeId>` with no question (kit 3.21); say "no GitHub repo" to
@@ -915,18 +913,14 @@ credited from `stoily/assets/sources.json`).
   already points at another page keeps that page; on an older Stoily, or as an Editor (who cannot read the home setting), Codex builds `home-page`
   as before and the merchant makes it the home.
 
-## Reply language (kit 3.15.2)
+## Chat language (kit 3.24.0)
 
-Codex can keep replying in Hong Kong written Chinese: run `language zh-HK` in a terminal (or ask in
-your own words in the chat, e.g. 以後一律用香港繁體中文回覆, and Codex asks for it: auto mode runs it
-through `go`, auto off asks you first), and `language off` for English again; `language` alone shows
-the setting. It is kept for THIS Codespace only (a Stop/Start and a Rebuild keep it; another Codespace
-is not affected, and it is never in git) and every new Codex session starts with it (when Codex asked for it
-itself, it switches at once). It changes the chat only: never files, commit messages or the
-store's own language (that is "set the store language to …", a LIVE change that asks for its yes).
-Lines the kit gives word for word (the store card, the repo question) stay in English, with at most
-one line in Chinese after them, and the commands you type stay English ("open a store", "done").
-The yes words include Hong Kong ones (係, 好, 可以, 確定, 好呀 …); a reply such as 唔確定 is asked again.
+Ask Codex in the chat to reply in another language and it does, for that session; nothing is kept
+for the next one. It changes the chat only: never files, commit messages or the store's own language
+(that is "set the store language to …", a LIVE change that asks for its yes). Lines the kit gives
+word for word (the store card, the repo question) stay in English, and the commands you type stay
+English ("open a store", "done"). The kits 3.15.2–3.23 had a `language` program that kept a reply
+language for a Codespace; it is gone.
 
 ## Known limits — read once
 
