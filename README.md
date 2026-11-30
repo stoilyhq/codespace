@@ -457,8 +457,8 @@ shop conventions …) into `~/.agents/skills`. A sample add-on is in
   Codex's own skills (`imagegen`, `openai-docs`, `review-agent`, `skill-creator`, `skill-installer`,
   `create-statusline`) nor `true`, `false`, `null`, `yes`, `no`, `on` or `off`. The description starts
   with a letter or digit, has no `: ` and no ` #`, and does not end with `:` or a space (or it is in
-  double quotes with no `"` or `\` inside), and is not something YAML would read as a number, `true`,
-  `false` or `null`. `addon check` names every rule a file breaks.
+  double quotes with no `"` or `\` inside), and is not something YAML would read as a number, a date,
+  `true`, `false` or `null` (put such a text in double quotes). `addon check` names every rule a file breaks.
 - **Add-only: the Stoily rules win.** `~/.codex/AGENTS.md` is the Stoily rules first, unchanged, then
   the kit's heading `## Org add-on rules (STOILY-KIT-FRAME begin)` and the kit's sentences (this text
   comes from the add-on `<name> <version>` in `<key>`; it only ADDS to the Stoily rules, never
