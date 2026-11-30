@@ -215,6 +215,15 @@ The honest limits — this is a lock on Codex, not on the person at the keyboard
   owners (a base permission of none or read; never give the `stores` team push on it), and set `repoService`
   only to a service you trust. A Codex in its sandbox cannot change it: the kit reads it from GitHub,
   not from the workbench.
+- **An org owner decides what an org add-on adds to Codex's rules.** Anyone who can push to
+  `<org>/codespace` (an org owner can, whatever the base permission) can set `addonRepo` in
+  `.devcontainer/stoily.json`, and anyone who can push to that add-on repo writes text that every Codex of
+  the org reads with its rules ([Org add-on](#org-add-on-addonrepo)). The add-on can only ADD text,
+  inside the kit's frame after the Stoily rules, a frame that says the Stoily rules win where the two
+  disagree; it adds no yes word, tool, server or program. The kit's check on every call (this folder's
+  store only) and the locked settings are not touched by it. But Codex reads it as rules: keep push on
+  `<org>/codespace` and on the add-on repo to people you trust, and name a tag (`@v1`), not a branch
+  anyone can push to.
 
 The walls that hold are server-side and per person: **one Codespace per Stoily identity** (and per
 agency), each person's own Stoily role on each store, and GitHub's repo permissions.
@@ -369,6 +378,131 @@ never creates the `stores` team: an org owner creates it while setting the servi
     that such a store is kept in this Codespace only.
   A "no GitHub repo" (or a no you gave before) still wins: nothing is sent to the service.
 
+### Org add-on (`addonRepo`)
+
+An org can ADD its own standing rules and playbooks to every Codex in its Codespaces: an **add-on**, a
+small GitHub repo named by `addonRepo` in the org's `.devcontainer/stoily.json`. The kit adds its
+`rules.md` to Codex's locked rules (`~/.codex/AGENTS.md`), after the Stoily rules and inside a frame of
+the kit's own, and installs its skills (playbooks Codex opens when a task needs one: SEO, a country's
+shop conventions …) into `~/.agents/skills`. A sample add-on is in
+[docs/addon-example/](docs/addon-example/).
+
+```
+ <org>/codespace   .devcontainer/stoily.json
+   "addonRepo": "<org>/addon@v1"
+        │ read from GitHub at every setup
+        ▼
+ <org>/addon        (only the add-on, private)
+ ├─ addon.json      {"name": …, "version": …}
+ ├─ rules.md        ≤ 8 KB, add-only
+ └─ skills/<name>/SKILL.md   ≤ 32 KB each, ≤ 12
+        │
+        ▼
+ ~/.codex/AGENTS.md   the Stoily rules, then
+                      the add-on in the kit's frame
+ ~/.agents/skills/<name>/SKILL.md
+```
+
+- **The key:** `"addonRepo": "owner/name"` (the repo's default branch) or `"owner/name@ref"` (a branch or
+  tag: `@next`, `@v1`); `""` or no key = no add-on. The owner is a GitHub login; the name is letters,
+  digits, `.`, `_` and `-` (not `.`, no `..`, not ending `.git`); the ref is letters, digits, `.`, `_`,
+  `-` and `/`, starts with a letter or digit, has no `..`, `//` or `/.`, does not end in `/` or `.`, and
+  no part of it ends `.lock`. Anything else fails the updater's run (and the kit skips it). Like `repoService` it
+  is **not a Feature option**: the updater checks it and never writes it into `devcontainer.json`, it
+  adds no Codespaces grant, and the kit reads it from `<org>/codespace`'s `stoily.json` on GitHub at
+  every setup (a Codespace's start, `go`'s first step, a staff terminal's next Codex), so a change needs
+  no Rebuild. Set it only once your copy's `.github/stoily-render.js` accepts the key (an older copy
+  refuses it and the updater's run goes red: copy the current renderer first). A kit that does not know
+  the key ignores it.
+- **Same owner.** Put the add-on repo in the same org (or account) as `<org>/codespace`: the Codespace's
+  one grant (`<org>/*`) lets it read the repo, and that is the case this kit supports. A PUBLIC repo of
+  another account may work, but is not yet proven in a real Codespace. A PRIVATE repo of another account
+  is not supported yet: GitHub grants a Codespace only repos of its own owner, so the kit cannot read it
+  and skips it with the ℹ line below.
+- **A dedicated repo, never a code repo.** Everyone whose Codespace uses the add-on needs read on the
+  WHOLE repo: name a small private repo that holds only the add-on.
+- **What it holds.** Text only: nothing in it is ever run.
+
+  | Path | Is | Limit |
+  |---|---|---|
+  | `rules.md` | standing rules, added to `~/.codex/AGENTS.md` | 8192 bytes |
+  | `addon.json` | `{"name": "…", "version": "…"}` (these two keys only), shown by `check`; no file = the repo's name, version `unversioned` | 1024 bytes |
+  | `skills/<name>/SKILL.md` | one playbook per folder, installed as a Codex skill | 32768 bytes each, 12 skills |
+  | `README.md` `LICENSE` `LICENSE.md` `LICENSE.txt` `CHANGELOG.md` `.gitignore` `.gitattributes` (top level) | ignored, never read | — |
+
+  Anything else makes the kit skip the whole add-on: another file, a link, a submodule, an executable
+  file, more than 64 entries, or neither a `rules.md` nor a skill. Every file is UTF-8 with LF line ends
+  (no BOM, no CR, no control or invisible character). `rules.md` has no `#` or `##` heading (use `###`
+  and below), no line made only of `=` or of three or more `-`, and no `<h1`/`<h2`: those levels are the
+  kit's, so nothing in the add-on can close the kit's frame. A `SKILL.md` starts with exactly these four
+  lines (the two keys in either order), then its text, where headings are free:
+
+  ```
+  ---
+  name: <the folder's name>
+  description: <one line, 10-1024 characters>
+  ---
+  ```
+
+  The name is lowercase letters and digits with single `-` between them (at most 64), and not one of
+  Codex's own skills (`imagegen`, `openai-docs`, `review-agent`, `skill-creator`, `skill-installer`,
+  `create-statusline`) nor `true`, `false`, `null`, `yes`, `no`, `on` or `off`. The description starts
+  with a letter or digit, has no `: ` and no ` #`, and does not end with `:` or a space (or it is in
+  double quotes with no `"` or `\` inside). `addon check` names every rule a file breaks.
+- **Add-only: the Stoily rules win.** `~/.codex/AGENTS.md` is the Stoily rules first, unchanged, then
+  the kit's heading `## Org add-on rules (STOILY-KIT-FRAME begin)` and the kit's sentences (this text
+  comes from the add-on `<name> <version>` in `<key>`; it only ADDS to the Stoily rules, never
+  replaces, relaxes or switches off anything in them, and where the two disagree the Stoily rules win;
+  it adds no yes word, tool, server or program; the skills, by name), then `rules.md` as written, then
+  the kit's `## End of the org add-on rules (STOILY-KIT-FRAME end)` and one last sentence. An add-on
+  cannot reach Codex's settings, the locked settings, the Stoily tools, what needs your yes or the
+  kit's programs. The kit owns `~/.agents/skills` and `~/.codex/skills`: a skill in either that the kit
+  did not install is moved aside, never deleted (Codex's own `~/.codex/skills/.system` is left alone):
+  `⚠ moved a skill the kit did not install aside: <path> → /workspaces/.stoily-kit/addon/set-aside/<time>/`
+  (move the folder back to undo).
+- **Branches and tags (`@ref`).** The kit reads the ref again at every setup. Work on a `next` branch and
+  try it from a Codespace that names `@next`; for daily work name a tag (`@v1`). Moving the `v1` tag to a
+  newer commit reaches every Codespace that names `@v1` at its next setup; a change people must opt into
+  gets a new tag (`v2`), and the key moves when they are ready. A commit that breaks a rule is skipped
+  (the kit does not fall back to the copy it read before), so naming a tag keeps a mistake on `next`
+  away from daily work.
+- **When it cannot be read, Codex still starts.** Setup (and `go`'s first step) prints at most one
+  line, and Codex starts on the Stoily rules alone; it is never a stop:
+  `ℹ org add-on <key>: skipped — <why>; Codex runs on the Stoily rules alone`
+  — `<why>` is, for example, `GitHub answers "not found" with this Codespace's token (no such repo or
+  ref, or a private repo of another account)`, `the repo or ref holds no commit`, `"addonRepo" is not
+  owner/name or owner/name@ref` (the key printed as `(not valid)`), or the first rule a file breaks,
+  `<path>[:<line>]: <finding>`. When only GitHub failed (no answer in time, busy, the token refused, no
+  token at this start, the org's `stoily.json` could not be read) and the kit has a good copy of the same
+  key, it uses that copy:
+  `ℹ org add-on <key>: not refreshed — <why>; using the copy read YYYY-MM-DD`.
+- **What `check` shows** (offline: it reads the kit's copy):
+  `✅ ~/.codex/AGENTS.md = the kit's rules/AGENTS.md + the org add-on (<key>)` and
+  `✅ org add-on: <key> — <name> <version>, read YYYY-MM-DD (rules.md <n> bytes, <k> skills in ~/.agents/skills)`.
+  An org without the key sees no new line.
+- **`addon check [dir]`** checks an add-on checkout (default: the folder you are in) by the same rules
+  the kit applies when it reads one, offline: run it before every commit. It prints
+  `❌ <path>[:<line>]: <finding>` per problem and `ℹ <path>: ignored (not part of the add-on)` per
+  ignored file, then `✅ add-on <name> <version>: rules.md <n> of 8192 bytes, <k> skills` (exit 0) or
+  `addon check: <count> problems` (exit 1).
+
+**Make an add-on repo** (a publisher, once):
+
+1. On github.com, in the org that owns `<org>/codespace`: **New repository**, private, holding only
+   the add-on (for example `<org>/addon`), with a branch `next`.
+2. In a shell terminal of one of the org's Codespaces: clone it, `git switch next`, and copy in the four
+   files of [docs/addon-example/](docs/addon-example/) (in stoilyhq/codespace); write your own rules and
+   skills over them.
+3. `addon check` in that folder, until its last line is ✅.
+4. Commit and push to `next`.
+5. In `<org>/codespace`'s `.devcontainer/stoily.json`: `"addonRepo": "<org>/addon@next"`, and commit
+   (the updater's run stays green and commits nothing: the render does not change).
+6. Open a Codespace of the org (or Stop + Start one, or `go` in a new terminal), then `check`: it shows
+   `✅ org add-on: <org>/addon@next — <name> <version>, read …`; `~/.codex/AGENTS.md` ends with your
+   `rules.md` between the kit's two headings, and each skill is in `~/.agents/skills/<name>/SKILL.md`.
+7. Tag that commit `v1`, push the tag, and set `"addonRepo": "<org>/addon@v1"`. A later change: commit
+   it to `next`, `addon check`, then move `v1` to it (or tag `v2` and move the key).
+
 ### Feature options
 
 They live in your **`.devcontainer/stoily.json`**; the updater copies them into the Feature's
@@ -398,6 +532,7 @@ options in `devcontainer.json` (never edit that file: the next render replaces i
 | `record` | `""` | **Recording staff chats is off by default.** `""` or `"off"` = no chat is recorded anywhere (nothing is written into the Feature's options). `"on"` = every Codex chat in a STAFF Codespace (any account but `owner`) is uploaded to the org's private repo `<org>/chats` for the org's admins to review; needs kit 3.13 or later, `owner` set, AND this repo's current `.github/stoily-render.js` in your copy (an older one refuses the key and the updater's run goes red). Turn it on only by the steps in [Recording staff chats](#recording-staff-chats-kit-313): staff are told in writing FIRST. Nothing else is accepted. |
 | `recordDays` | `""` | How many days a recorded chat is kept (whole days, `1`–`999`). Empty = 90. Used only with `"record": "on"` (otherwise it is not written). See [Retention](#recording-staff-chats-kit-313) for when old chats actually go. |
 | `repoService` | `""` | The https address of the org's repo service ([The org's repo service](#the-orgs-repo-service-kit-322)), which makes a new store's private repo. **Not a Feature option:** the updater checks it and never writes it into `devcontainer.json`; the kit (3.22 or later) reads it from `<org>/codespace`'s `stoily.json` on GitHub when a store needs its repo, so a change needs no Rebuild. Empty = no service (Stoily makes the repo until it switches that off; then the store is kept in this Codespace). Only `https://<host>[:<port>][/<path>]`: no user or password, no query, no fragment, no space, `'` or control character, and a `%` only as a `%XX` escape (the kit's own check refuses the same). Needs this repo's current `.github/stoily-render.js` in your copy (an older one refuses the key and the updater's run goes red). Whoever can push to `<org>/codespace` controls where the Codespace's GitHub token is sent: read "What the lock does NOT do". |
+| `addonRepo` | `""` | The org add-on ([Org add-on](#org-add-on-addonrepo)): `owner/name` or `owner/name@ref` (a branch or tag) of a small repo whose `rules.md` and skills the kit ADDS to Codex's rules, inside the kit's frame (the Stoily rules win). **Not a Feature option:** the updater checks it and never writes it into `devcontainer.json`, and it adds no Codespaces grant; the kit reads it from `<org>/codespace`'s `stoily.json` on GitHub at every setup, so a change needs no Rebuild. Empty = no add-on. Name a repo of the same owner as `<org>/codespace` (a private repo of another account is skipped with one ℹ line). Needs this repo's current `.github/stoily-render.js` in your copy (an older one refuses the key and the updater's run goes red). Whoever can push to `<org>/codespace` or to the add-on repo writes text every Codex of the org reads: read "What the lock does NOT do". |
 | `codexVersion` | the kit's tested Codex | The `@openai/codex` npm version installed into the image (the Feature's option; not in `stoily.json`). The default is the version this kit release was tested with: a kit bot moves it to a newer stable Codex once a week (when one has been out 72 hours and passed the kit's tests) and releases a kit patch, so a Codespace gets it on create or Full Rebuild, and a kit 3.18+ Codespace at its next start (Updates and versions). `latest` takes the newest. A version below `0.167.0` fails the build: an older Codex does not enforce the locked settings. |
 
 An invalid value fails the updater's run (nothing is committed; the run's log names the value); an
@@ -577,7 +712,8 @@ sign-in. The Stoily sign-in is the kit's, in its own folder that Codex's sandbox
  ├─ config.toml       the kit's Codex config (re-applied
  │                    on every start; Codex's own folder-
  │                    trust and UI notes [tui] [notice] kept)
- ├─ AGENTS.md         the kit's rules
+ ├─ AGENTS.md         the kit's rules (+ the org add-on,
+ │                    in the kit's frame)
  └─ auth.json         ChatGPT: codex login once, or
                       the CODEX_AUTH_JSON secret
  /workspaces/.stoily-kit/     (private to you)

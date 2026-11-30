@@ -200,6 +200,75 @@ for bad in '"http://repos.example.com"' '"https://u@repos.example.com"' "\"https
 done
 has "a bad repoService says what is allowed" "$(printf '{"org":"%s","repoService":"http://x"}\n' "$ORG" > "$RD/bad.json"; render "$tpl" "$RD/bad.json" "$RD/bad-out.json")" '"repoService" = "http://x" is not empty or an https://host[/path] address (no user, password, query or fragment)'
 has "a non-string repoService says it must be a string" "$(printf '{"org":"%s","repoService":7}\n' "$ORG" > "$RD/bad.json"; render "$tpl" "$RD/bad.json" "$RD/bad-out.json")" '"repoService" must be a string'
+# addonRepo (the org add-on): validated, NEVER written into devcontainer.json (the kit reads it from
+# <org>/codespace's stoily.json on GitHub at run time) and NO Codespaces grant for it (GitHub grants a
+# Codespace only repos of its own owner): a render with it is byte-identical to one without. The accept and
+# refuse vectors are the kit's (addon.ParseKey tests the same set); lengths are built at run time.
+arv() { printf '{"org":"%s","owner":"boss","maxHours":"6","clientPrefix":"client-","galleryRepo":"designs"%s,"addonRepo":%s}\n' "$ORG" "${3:-}" "$1" > "$RD/ar-$2.json"; render "$tpl" "$RD/ar-$2.json" "$RD/ar-$2-out.json" >/dev/null; echo $?; }
+H40=0123456789abcdef0123456789abcdef01234567
+O39="$(printf '%039d' 0 | tr 0 o)" N100="$(printf '%0100d' 0 | tr 0 n)" R100="$(printf '%0100d' 0 | tr 0 r)"
+is "addonRepo \"\", owner/name, @v1, @next, a branch with / and ., @HEAD, a 40-hex ref → each renders (exit 0)" "$(arv '""' empty) $(arv '"someone/addon"' plain) $(arv '"someone/addon@v1"' v1) $(arv '"someone/addon@next"' next) $(arv '"some-one/add.on_x@release/2026.11"' branch) $(arv '"a/b@HEAD"' head) $(arv "\"someone/addon@$H40\"" sha)" "0 0 0 0 0 0 0"
+is "…a 39-character owner, a 100-character name and ref, a name starting with . → each renders (exit 0)" "$(arv "\"$O39/addon\"" o39) $(arv "\"someone/$N100\"" n100) $(arv "\"someone/addon@$R100\"" r100) $(arv '"someone/.github@v1"' dotname)" "0 0 0 0"
+for c in empty plain v1 next branch head sha o39 n100 r100 dotname; do
+  is "…addonRepo $c → byte-identical to the render without it" "$(cmp -s "$RD/auto-none-out.json" "$RD/ar-$c-out.json" && echo same)" same
+done
+is "…no addonRepo anywhere in any render" "$(cat "$RD"/ar-*-out.json | grep -c addonRepo)" 0
+is "…the ONE grant stays <org>/* with contents write (an add-on of the org's own owner, or of another owner)" "$(arv "\"$ORG/addon@v1\"" own) $(rj "$RD/ar-own-out.json" 'console.log(JSON.stringify(j.customizations.codespaces.repositories))') $(rj "$RD/ar-plain-out.json" 'console.log(Object.keys(j.customizations.codespaces.repositories).join(" "))')" "0 {\"$ORG/*\":{\"permissions\":{\"contents\":\"write\"}}} $ORG/*"
+is "…and a template with another grant + addonRepo → still only <org>/*" "$(render "$RD/tpl2.json" "$RD/ar-plain.json" "$RD/tpl2-ar-out.json" >/dev/null; echo $?) $(rj "$RD/tpl2-ar-out.json" 'console.log(Object.keys(j.customizations.codespaces.repositories).join(" "))')" "0 $ORG/*"
+is "addonRepo with repoService, record on + auto off → byte-identical to the same render without it" "$(arv '"someone/addon@v1"' rs ',"auto":"off","record":"on","recordDays":"7","repoService":"https://repos.example.com/x"') $(cmp -s "$RD/rs-rec-out.json" "$RD/ar-rs-out.json" && echo same)" "0 same"
+printf '{"features":{"ghcr.io/stoilyhq/codespace/stoily:%s":{"addonRepo":"someone/other","codexVersion":"1"}}}\n' "$MAJOR" > "$RD/tpl-ar.json"
+is "a template that carries addonRepo → dropped, with or without one in stoily.json (the template's other options kept)" "$(render "$RD/tpl-ar.json" "$RD/ar-plain.json" "$RD/tpl-ar-out.json" >/dev/null; render "$RD/tpl-ar.json" "$RD/stoily.json" "$RD/tpl-ar-none-out.json" >/dev/null; rj "$RD/tpl-ar-out.json" "const f=j.features['$FK'];console.log(('addonRepo' in f)+' '+f.codexVersion)") $(cmp -s "$RD/tpl-ar-out.json" "$RD/tpl-ar-none-out.json" && echo same)" "false 1 same"
+cp "$RD/out.json" "$RD/keep.json"
+O40="$(printf '%040d' 0 | tr 0 o)"
+for bad in '"addon"' '"someone/"' '"/addon"' '"someone/addon@"' '"someone/addon@-x"' '"someone/addon@.x"' '"someone/addon@a..b"' '"someone/a..b"' '"someone/addon@a//b"' '"someone/addon@a/"' '"someone/addon@a."' '"someone/addon@a.lock"' '"someone/addon@a.lock/b"' '"someone/addon@a/.b"' '"someone/addon@v 1"' '"someone/addon@v1@v2"' '"someone/addon@v1~1"' '"someone/addon@v^"' '"someone/addon@a:b"' '"someone/addon/x"' '"someone/addon.git"' '"-someone/addon"' '"https://github.com/someone/addon"' "\"$O40/addon\"" '"someone/."' '"someone/addon.git@v1"' "\"someone/${N100}n\"" "\"someone/addon@${R100}r\"" '"someone-/addon"' '"someone/addon\n"' '"someone/addón"' '" someone/addon"' '"someone/addon "' '7' 'true' 'null' '[]' '["someone/addon"]' '{}'; do
+  printf '{"org":"%s","addonRepo":%s}\n' "$ORG" "$bad" > "$RD/bad.json"
+  out="$(render "$tpl" "$RD/bad.json" "$RD/out.json")"; rc=$?
+  if [ "$rc" = 1 ] && cmp -s "$RD/out.json" "$RD/keep.json"; then ok "addonRepo $bad → refused, nothing written"
+  else no "addonRepo $bad → rc $rc (want 1), output $(cmp -s "$RD/out.json" "$RD/keep.json" && echo kept || echo CHANGED): $out"; fi
+  cp "$RD/keep.json" "$RD/out.json"
+done
+has "a bad addonRepo says what is allowed" "$(printf '{"org":"%s","addonRepo":"someone/addon@a..b"}\n' "$ORG" > "$RD/bad.json"; render "$tpl" "$RD/bad.json" "$RD/bad-out.json")" '"addonRepo" = "someone/addon@a..b" is not empty, owner/name or owner/name@ref (a branch or tag)'
+has "a non-string addonRepo says it must be a string" "$(printf '{"org":"%s","addonRepo":["someone/addon"]}\n' "$ORG" > "$RD/bad.json"; render "$tpl" "$RD/bad.json" "$RD/bad-out.json")" '"addonRepo" must be a string'
+# A property over 80 generated keys (a fixed seed: the same keys every run, mutations of the accepted ones):
+# each is refused with nothing written or renders byte-identical to the render without it — never a third
+# outcome — and the renderer agrees with the rule written out a second way (character sets, not one regex).
+node -e '
+let s = 4763; const rnd = (n) => { s = (s * 1103515245 + 12345) % 2147483648; return s % n; };
+const base = ["someone/addon", "someone/addon@v1", "some-one/add.on_x@release/2026.11", "a/b@HEAD", "someone/.github@next"];
+const bits = [".", "/", "@", "-", "_", "~", "^", ":", " ", "a", "Z", "9", ".lock", ".git", "..", "//", "/.", "@v"];
+const AN = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+const all = (str, set) => [...str].every((c) => set.includes(c));
+const want = (k) => {
+  const at = k.indexOf("@"), repo = at < 0 ? k : k.slice(0, at), sl = repo.indexOf("/");
+  if (sl < 0 || k.includes("..")) return 0;
+  const o = repo.slice(0, sl), n = repo.slice(sl + 1);
+  if (o.length < 1 || o.length > 39 || !all(o, AN + "-") || o[0] === "-" || o.endsWith("-")) return 0;
+  if (n.length < 1 || n.length > 100 || !all(n, AN + "._-") || n === "." || n.endsWith(".git")) return 0;
+  if (at < 0) return 1;
+  const r = k.slice(at + 1);
+  if (r.length < 1 || r.length > 100 || !all(r, AN + "._/-") || !AN.includes(r[0])) return 0;
+  if (r.includes("//") || r.includes("/.") || r.endsWith("/") || r.endsWith(".")) return 0;
+  return r.split("/").some((p) => p.endsWith(".lock")) ? 0 : 1;
+};
+for (let i = 0; i < 80; i++) {
+  let k = base[rnd(base.length)];
+  for (let m = 1 + rnd(2); m > 0; m--) {
+    const p = rnd(k.length + 1), b = bits[rnd(bits.length)], op = rnd(3);
+    k = op === 0 ? k.slice(0, p) + b + k.slice(p) : op === 1 ? k.slice(0, p) + b + k.slice(p + 1) : k.slice(0, p) + k.slice(p + b.length);
+  }
+  console.log(JSON.stringify(k) + "\t" + want(k));
+}' > "$RD/ar-gen.txt"
+np=0 nr=0 na=0 bad=""
+while IFS=$'\t' read -r k w; do
+  np=$((np + 1))
+  printf '{"org":"%s","owner":"boss","maxHours":"6","clientPrefix":"client-","galleryRepo":"designs","addonRepo":%s}\n' "$ORG" "$k" > "$RD/ar-p.json"
+  printf 'not written\n' > "$RD/ar-p-out.json"
+  render "$tpl" "$RD/ar-p.json" "$RD/ar-p-out.json" >/dev/null; rc=$?
+  if [ "$rc" = 1 ] && [ "$w" = 0 ] && [ "$(cat "$RD/ar-p-out.json")" = "not written" ]; then nr=$((nr + 1))
+  elif [ "$rc" = 0 ] && [ "$w" = 1 ] && cmp -s "$RD/ar-p-out.json" "$RD/auto-none-out.json"; then na=$((na + 1))
+  else bad="$bad $k(rc $rc, want $w)"; fi
+done < "$RD/ar-gen.txt"
+is "…80 generated keys: each refused (nothing written) or byte-identical, as the rule says, both kinds seen" "$np$bad $([ "$nr" -gt 0 ] && [ "$na" -gt 0 ] && echo both)" "80 both"
 printf '{"name":"x","features":{"ghcr.io/devcontainers/features/node:1":{}}}\n' > "$RD/nofeat.json"
 for k in 'ghcr.io/stoilyhq/codespace/stoily@sha256:0123' 'ghcr.io/stoilyhq/codespace/stoily'; do
   printf '{"features":{"ghcr.io/stoilyhq/codespace/stoily:2":{},"%s":{}}}\n' "$k" > "$RD/two.json"; printf '{"features":{"%s":{}}}\n' "$k" > "$RD/one.json"

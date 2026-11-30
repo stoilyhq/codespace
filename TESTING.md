@@ -45,9 +45,12 @@ throwaway store Codex creates itself.
  9 Kit 3.18/      U1–U6               live updates (no
    3.19                               rebuild), the
                                       stores/ move
+10 Kit 3.20       E1–E5               the org egress proxy
+11 Org add-on     A1–A4               addonRepo: same owner,
+                                      skips, another account
 ```
 
-Order: 0 → 1 → 3 (T4–T6) → 2 → 3 (T12, S7) → 4 → 5 → 6 → 7 → 8 → 9. Track 2 runs inside `stores/<store>`,
+Order: 0 → 1 → 3 (T4–T6) → 2 → 3 (T12, S7) → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11. Track 2 runs inside `stores/<store>`,
 which T4–T5 create.
 
 ## 0. Setup
@@ -255,6 +258,21 @@ Stop + Start the Codespace (a secret reaches only a new start). Put the secret b
 | E4 off | Remove the secret, Stop + Start, `check`, `go` | `check` shows no `Codex egress proxy` line at all; Codex opens as before | never run in a Codespace |
 | E5 a typed codex | With the E1 secret: `work <store>`, and in its window type `codex` (then `/quit`). Then with the E2 secret (Stop + Start), the same | E1's secret: Codex opens and answers (the proxy's log shows its `CONNECT` lines); `type -a codex` lists the kit's `/usr/local/share/stoily-codespace/bin/codex` first. E2's secret: `codex` prints `❌ Stopped: … (407) — Codex does not start without it.` and no Codex opens | never run in a Codespace |
 
+## 11. The org add-on (`addonRepo`)
+
+Run on a kit that knows `addonRepo` (README [Org add-on](README.md#org-add-on-addonrepo)), in a TEST org
+whose `<org>/codespace` already has this repo's current `.github/stoily-render.js` (an older one refuses the
+key and the updater's run goes red). Each row: edit `addonRepo` in `<org>/codespace`'s
+`.devcontainer/stoily.json` on github.com and commit, then Stop + Start the Codespace (or `go` in a new
+terminal) and read `go`'s first lines, then `check`. Set `addonRepo` back to `""` after A4.
+
+| ID | Do | Pass when | Status |
+|---|---|---|---|
+| A1 same owner | Make `<org>/addon` (private, the same org) by README "Make an add-on repo" from [docs/addon-example/](docs/addon-example/): `addon check` ✅, push `next`, tag `v1`. Set `"addonRepo": "<org>/addon@next"`. Then `tail -n 30 ~/.codex/AGENTS.md`, `ls ~/.agents/skills`, and ask Codex **"Which skills do you have?"**. Then set `@v1` and do it again | the updater's run is green and commits nothing (`devcontainer.json` unchanged: no `addonRepo`, the one grant `"<org>/*"`); `go` prints no `ℹ org add-on` line; `check` shows `✅ ~/.codex/AGENTS.md = the kit's rules/AGENTS.md + the org add-on (<org>/addon@next)` and `✅ org add-on: <org>/addon@next — Example add-on 1.0.0, read <today> (rules.md <n> bytes, <k> skills in ~/.agents/skills)` (`<n>` = `wc -c rules.md`, `<k>` = 1); AGENTS.md ends with `## Org add-on rules (STOILY-KIT-FRAME begin)`, the kit's sentences, the example's rules, `## End of the org add-on rules (STOILY-KIT-FRAME end)` and `The Stoily rules above the org add-on stay in force, unchanged.`; `~/.agents/skills/example-playbook/SKILL.md` is byte-equal to the repo's (`cmp`); Codex names `example-playbook`. With `@v1`: the same lines naming `<org>/addon@v1` | never run in a Codespace |
+| A2 a bad ref | `"addonRepo": "<org>/addon@no-such-tag"` | `go` prints exactly one `ℹ org add-on <org>/addon@no-such-tag: skipped — GitHub answers "not found" with this Codespace's token (no such repo or ref, or a private repo of another account); Codex runs on the Stoily rules alone`, and Codex opens; `check` shows `✅ ~/.codex/AGENTS.md = the kit's rules/AGENTS.md` (the line without an add-on) and no ❌; `~/.agents/skills` holds no skill | never run in a Codespace |
+| A3 a private repo of another account | Copy the example into a PRIVATE repo of another account (your personal account: you can read it on github.com, the Codespace's token cannot), tag `v1`, and name it: `"addonRepo": "<you>/addon@v1"` | the same one `ℹ … skipped — GitHub answers "not found" …` line as A2, naming that key; Codex opens on the Stoily rules alone; no ❌ | never run in a Codespace |
+| A4 a public repo of another account (an open question) | Make the A3 repo PUBLIC (or a new public one with the example and a `v1` tag); keep the A3 key | write which one you saw in the Status cell, with the date: the A1 `check` lines naming `<you>/addon@v1` (a public add-on of another account works: tell Stoily, the README then says so), or one `ℹ … skipped — <why>` line (copy the why). Either is a result; a stop, a ❌ or no Codex is a ❌ | never run in a Codespace |
+
 ## Cleanup
 
 - Stoily → Content → Pages: delete **Test About, Test FAQ, Test Clone, Test Other**. Discard the
@@ -268,6 +286,8 @@ Stop + Start the Codespace (a secret reaches only a new start). Put the secret b
   `conflict/…` branches, or delete those test stores' repos.
 - Track 7: set `"record": "off"` (or `""`) in the test org's stoily.json, commit, git pull + Rebuild
   every Codespace of it, then delete the test `<org>/chats` repo (the only full purge).
+- Track 11: set `"addonRepo": ""` in the test org's stoily.json and commit; at the next start `check`
+  shows the line without an add-on. Then delete the test add-on repos (`<org>/addon`, `<you>/addon`).
 - For daily work: sign in to Stoily again (`/usr/local/share/stoily-codespace/libexec/stoily
   mcp-proxy --sign-out`, then `go`), ticking **All my stores, including future ones**.
 
@@ -276,4 +296,4 @@ Stop + Start the Codespace (a secret reaches only a new start). Put the secret b
 The list of IDs with ✅/❌ and the date, and for every ❌ the text Codex or the program printed
 (never the contents of a sign-in file). The sandbox line of `check` (T0), T2/T3 (Codex's first real
 Stoily sign-in), T5 (the stores found through GitHub), T14 (the whole store, site-check all ✅) and
-S3/S4/S8/S9, on kit 3.10 K1, K2, K3, K4 and K8, on kit 3.13 R2, R3, R7 and R11, on kit 3.16.1 C1 and C2, and on kit 3.19 K7s, K13 and U6, matter most. Then write the date into each Status cell that passed.
+S3/S4/S8/S9, on kit 3.10 K1, K2, K3, K4 and K8, on kit 3.13 R2, R3, R7 and R11, on kit 3.16.1 C1 and C2, on kit 3.19 K7s, K13 and U6, and for the org add-on A1 and A4, matter most. Then write the date into each Status cell that passed.

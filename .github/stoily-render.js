@@ -31,6 +31,15 @@
 // query, no fragment, no space (JavaScript's \s, and U+0085), no ', no control character (U+0000-U+001F,
 // U+007F) and no "%" that does not start a %XX escape (two hex digits) — exactly the set the kit's own
 // check (ValidURL: this rule plus Go's url.Parse, which refuses a bad escape or a control character) accepts.
+// addonRepo (the org add-on: a GitHub repo whose rules.md and skills the kit adds, inside its own frame,
+// to Codex's locked rules) is validated the same way and NEVER written either (a template's own
+// addonRepo is dropped): the kit reads it from <org>/codespace's .devcontainer/stoily.json on GitHub at
+// run time, so a render with it is byte-identical to one without, and it adds NO Codespaces grant (GitHub
+// grants a Codespace only repos of its own owner; the one grant stays <org>/*). "" or absent = no add-on.
+// A value must be owner/name or owner/name@ref (a branch or tag): owner a GitHub login, name
+// [A-Za-z0-9._-]{1,100}, not "." and not ending ".git"; ref [A-Za-z0-9._/-]{1,100} starting with a letter
+// or digit, without "//" or "/.", not ending in "/" or ".", no part of it ending ".lock"; no ".." anywhere
+// — exactly the set the kit's own check (addon.ParseKey) accepts.
 // Everything else comes from the template unchanged. A value that is not valid (the same rules as the
 // Feature's install-kit.sh), the placeholder YOUR-ORG, an unknown key or a template without exactly one
 // stoily Feature is refused: exit 1, nothing written. Same inputs → byte-identical output.
@@ -53,10 +62,11 @@ const RULES = {
   record: [/^$|^on$|^off$/, 'empty, "on" or "off"'],
   recordDays: [/^$|^[1-9][0-9]{0,2}$/, 'empty or whole days (1-999)'],
   repoService: [/^$|^https:\/\/[A-Za-z0-9.-]+(:[0-9]{1,5})?(\/([^\s'?#@%\u0000-\u001f\u007f\u0085]|%[0-9A-Fa-f]{2})*)?$/, 'empty or an https://host[/path] address (no user, password, query or fragment)'],
+  addonRepo: [/^$|^[A-Za-z0-9]([A-Za-z0-9-]{0,37}[A-Za-z0-9])?\/[A-Za-z0-9._-]{1,100}(@[A-Za-z0-9][A-Za-z0-9._\/-]{0,99})?$/, 'empty, owner/name or owner/name@ref (a branch or tag)'],
 };
-const DEFAULTS = { owner: '', maxHours: '', clientPrefix: 'client-', galleryRepo: '', auto: '', record: '', recordDays: '', repoService: '' };
+const DEFAULTS = { owner: '', maxHours: '', clientPrefix: 'client-', galleryRepo: '', auto: '', record: '', recordDays: '', repoService: '', addonRepo: '' };
 // Options written only under a condition (below), never copied as they are.
-const CONDITIONAL = new Set(['auto', 'record', 'recordDays', 'repoService']);
+const CONDITIONAL = new Set(['auto', 'record', 'recordDays', 'repoService', 'addonRepo']);
 
 // repoService: beyond its regex, refuse any "@" (userinfo, even an empty one: https://@h, https://:@h)
 // and a port outside 1-65535. Defence in depth: the regex alone already refuses "@" in host and path,
@@ -67,6 +77,22 @@ function repoServiceOk(url) {
   const m = /^https:\/\/[A-Za-z0-9.-]+:([0-9]+)/.exec(url);
   if (m && (Number(m[1]) < 1 || Number(m[1]) > 65535)) return false;
   return true;
+}
+
+// addonRepo: what its regex cannot say (the kit's addon.ParseKey refuses the same): no ".." anywhere; the
+// name (between "/" and the first "@") not "." and not ending ".git"; the ref (after the first "@") without
+// "//" or "/.", not ending in "/" or ".", and no "/"-separated part of it ending ".lock".
+function addonRepoOk(key) {
+  if (key === '') return true;
+  if (key.includes('..')) return false;
+  const at = key.indexOf('@');
+  const repo = at < 0 ? key : key.slice(0, at);
+  const name = repo.slice(repo.indexOf('/') + 1);
+  if (name === '.' || name.endsWith('.git')) return false;
+  if (at < 0) return true;
+  const ref = key.slice(at + 1);
+  if (ref.includes('//') || ref.includes('/.') || ref.endsWith('/') || ref.endsWith('.')) return false;
+  return !ref.split('/').some((part) => part.endsWith('.lock'));
 }
 
 function die(msg) { process.stderr.write(`stoily-render: ${msg}\n`); process.exit(1); }
@@ -136,7 +162,7 @@ function main(argv) {
   if (!('org' in cfg)) die('.devcontainer/stoily.json: "org" is missing — set it to your GitHub org');
   for (const [k, [re, want]] of Object.entries(RULES)) {
     if (typeof v[k] !== 'string') die(`.devcontainer/stoily.json: "${k}" must be a string (${want})`);
-    if (!re.test(v[k]) || (k === 'galleryRepo' && v[k].includes('..')) || (k === 'repoService' && !repoServiceOk(v[k]))) die(`.devcontainer/stoily.json: "${k}" = ${JSON.stringify(v[k])} is not ${want}`);
+    if (!re.test(v[k]) || (k === 'galleryRepo' && v[k].includes('..')) || (k === 'repoService' && !repoServiceOk(v[k])) || (k === 'addonRepo' && !addonRepoOk(v[k]))) die(`.devcontainer/stoily.json: "${k}" = ${JSON.stringify(v[k])} is not ${want}`);
   }
   if (v.org.toUpperCase() === 'YOUR-ORG') die('.devcontainer/stoily.json: "org" is still the placeholder YOUR-ORG — set it to your GitHub org');
 
@@ -161,8 +187,12 @@ function main(argv) {
     opts.record = 'on';
     if (v.recordDays !== '') opts.recordDays = v.recordDays;
   }
-  // repoService: never written (the kit reads it from GitHub at run time); a template's own is dropped.
+  // repoService and addonRepo: never written (the kit reads both from GitHub at run time); a template's own is dropped.
+  // Both are CONDITIONAL too, so stoily.json's value is never copied in above. That entry is defence in depth:
+  // this delete alone also keeps stoily.json's value out, so removing only the CONDITIONAL entry fails no test;
+  // the delete is the one guard that also drops a template's own value.
   delete opts.repoService;
+  delete opts.addonRepo;
   tpl.features[fk] = opts;
 
   // ── the ONE Codespaces grant: <org>/* (built fresh: no other grant survives) ──
