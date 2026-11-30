@@ -420,8 +420,9 @@ shop conventions …) into `~/.agents/skills`. A sample add-on is in
 - **Same owner.** Put the add-on repo in the same org (or account) as `<org>/codespace`: the Codespace's
   one grant (`<org>/*`) lets it read the repo, and that is the case this kit supports. A PUBLIC repo of
   another account may work, but is not yet proven in a real Codespace. A PRIVATE repo of another account
-  is not supported yet: GitHub grants a Codespace only repos of its own owner, so the kit cannot read it
-  and skips it with the ℹ line below.
+  is not supported (same owner or public only, by design): GitHub grants a Codespace only repos of its own
+  owner, so the kit cannot read it and skips it with the ℹ line below. A publisher serving other orgs
+  makes its add-on public, or each org keeps its own copy in its own org.
 - **A dedicated repo, never a code repo.** Everyone whose Codespace uses the add-on needs read on the
   WHOLE repo: name a small private repo that holds only the add-on.
 - **What it holds.** Text only: nothing in it is ever run.
