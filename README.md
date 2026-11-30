@@ -433,7 +433,7 @@ shop conventions …) into `~/.agents/skills`. A sample add-on is in
   Anything else makes the kit skip the whole add-on: another file, a link, a submodule, an executable
   file, more than 64 entries, or neither a `rules.md` nor a skill. Every file is UTF-8 with LF line ends
   (no BOM, no CR, no control or invisible character). `rules.md` has no `#` or `##` heading (use `###`
-  and below), no line made only of `=` or of three or more `-`, and no `<h1`/`<h2`: those levels are the
+  and below), no line made only of `=` or only of `-` characters, and no `<h1`/`<h2`: those levels are the
   kit's, so nothing in the add-on can close the kit's frame. A `SKILL.md` starts with exactly these four
   lines (the two keys in either order), then its text, where headings are free:
 
