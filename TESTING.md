@@ -260,7 +260,7 @@ Stop + Start the Codespace (a secret reaches only a new start). Put the secret b
 
 ## 11. The org add-on (`addonRepo`)
 
-Run on a kit that knows `addonRepo` (README [Org add-on](README.md#org-add-on-addonrepo)), in a TEST org
+Run on kit 3.25.0 or later (`check | grep "kit v"`; README [Org add-on](README.md#org-add-on-addonrepo)), in a TEST org
 whose `<org>/codespace` already has this repo's current `.github/stoily-render.js` (an older one refuses the
 key and the updater's run goes red). Each row: edit `addonRepo` in `<org>/codespace`'s
 `.devcontainer/stoily.json` on github.com and commit, then Stop + Start the Codespace (or `go` in a new

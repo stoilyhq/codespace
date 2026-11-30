@@ -91,7 +91,7 @@ matter are also pinned by **`/etc/codex/requirements.toml`**, a file owned by ro
 reads on every start and runs under, whatever `~/.codex/config.toml`, a `-c` flag or `CODEX_HOME` says.
 Codex does not refuse another value: it runs with the allowed one instead and says so at start
 (`codex doctor` lists it as a startup warning). The kit installs it, the same for every org (no option changes it), and it holds
-exactly these 7 settings (the file also has a few `#` comment lines and blank lines, 16 lines in all;
+exactly these 9 lines of settings (the file also has a few `#` comment lines and blank lines, 22 lines in all;
 `check` proves it is byte-equal to the kit's own copy):
 
 ```toml
@@ -102,12 +102,15 @@ allowed_web_search_modes = ["cached"]
 identity = { command = "/usr/local/share/stoily-codespace/libexec/stoily" }
 [permissions.filesystem]
 deny_read = ["/workspaces/.stoily-kit/**", "~/.stoily-kit/**"]
+[features]
+image_generation = false
 ```
 
 That is: Codex always asks before leaving its sandbox, never runs without one, searches only the cached
 web index, has the kit's `stoily` program as its ONLY MCP server (Codex names it **Stoily** since kit 3.16.1;
-any other server is switched off), and
-its sandbox cannot read the kit's Stoily sign-in. Nothing in it concerns the ChatGPT sign-in: sign in
+any other server is switched off), its sandbox cannot read the kit's Stoily sign-in, and (kit 3.25.0,
+stoilyhq/stoily#4763) it has no image generation tool, whatever a ChatGPT plan offers (the kit's
+`~/.codex/config.toml` also turns Codex's bundled `imagegen` skill off). Nothing in it concerns the ChatGPT sign-in: sign in
 to ChatGPT as before.
 
 The honest limits — this is a lock on Codex, not on the person at the keyboard:
@@ -380,7 +383,7 @@ never creates the `stores` team: an org owner creates it while setting the servi
 
 ### Org add-on (`addonRepo`)
 
-An org can ADD its own standing rules and playbooks to every Codex in its Codespaces: an **add-on**, a
+Since kit 3.25.0 an org can ADD its own standing rules and playbooks to every Codex in its Codespaces: an **add-on**, a
 small GitHub repo named by `addonRepo` in the org's `.devcontainer/stoily.json`. The kit adds its
 `rules.md` to Codex's locked rules (`~/.codex/AGENTS.md`), after the Stoily rules and inside a frame of
 the kit's own, and installs its skills (playbooks Codex opens when a task needs one: SEO, a country's
