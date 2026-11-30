@@ -436,9 +436,14 @@ shop conventions …) into `~/.agents/skills`. A sample add-on is in
 
   Anything else makes the kit skip the whole add-on: another file, a link, a submodule, an executable
   file, more than 64 entries, or neither a `rules.md` nor a skill. Every file is UTF-8 with LF line ends
-  (no BOM, no CR, no control or invisible character). `rules.md` has no `#` or `##` heading (use `###`
-  and below), no line made only of `=` or only of `-` characters, and no `<h1`/`<h2`: those levels are the
-  kit's, so nothing in the add-on can close the kit's frame. A `SKILL.md` starts with exactly these four
+  (no BOM, no CR, no control, format or invisible character, no variation selector). `rules.md` has no `#`
+  or `##` heading anywhere — not after an unusual space, not with a fullwidth `＃`, not inside a list item or
+  a code block (use `###` and below) — no line made only of `=` or only of `-` characters, no `<h1`/`<h2`,
+  no fence left open and no HTML block (`<!--`, `<pre`, `<script`, `<style`, `<textarea`, `<?`, `<!`), and
+  never the kit's frame word `STOILY-KIT-FRAME`: those are the kit's, so nothing in the add-on can close the
+  kit's frame. **A known limit:** the invisible-character rule also refuses the zero-width (non-)joiner
+  (U+200C/U+200D) some languages need (Persian, several Indic scripts), Arabic format marks and emoji written
+  with U+FE0F; such an add-on is skipped with one line, never a stop (stoilyhq/stoily#4825). A `SKILL.md` starts with exactly these four
   lines (the two keys in either order), then its text, where headings are free:
 
   ```
@@ -452,7 +457,8 @@ shop conventions …) into `~/.agents/skills`. A sample add-on is in
   Codex's own skills (`imagegen`, `openai-docs`, `review-agent`, `skill-creator`, `skill-installer`,
   `create-statusline`) nor `true`, `false`, `null`, `yes`, `no`, `on` or `off`. The description starts
   with a letter or digit, has no `: ` and no ` #`, and does not end with `:` or a space (or it is in
-  double quotes with no `"` or `\` inside). `addon check` names every rule a file breaks.
+  double quotes with no `"` or `\` inside), and is not something YAML would read as a number, `true`,
+  `false` or `null`. `addon check` names every rule a file breaks.
 - **Add-only: the Stoily rules win.** `~/.codex/AGENTS.md` is the Stoily rules first, unchanged, then
   the kit's heading `## Org add-on rules (STOILY-KIT-FRAME begin)` and the kit's sentences (this text
   comes from the add-on `<name> <version>` in `<key>`; it only ADDS to the Stoily rules, never
@@ -460,12 +466,16 @@ shop conventions …) into `~/.agents/skills`. A sample add-on is in
   it adds no yes word, tool, server or program; the skills, by name), then `rules.md` as written, then
   the kit's `## End of the org add-on rules (STOILY-KIT-FRAME end)` and one last sentence. An add-on
   cannot reach Codex's settings, the locked settings, the Stoily tools, what needs your yes or the
-  kit's programs. The kit owns `~/.agents/skills` and `~/.codex/skills`: a skill in either that the kit
-  did not install is moved aside, never deleted (Codex's own `~/.codex/skills/.system` is left alone):
-  `⚠ moved a skill the kit did not install aside: <path> → /workspaces/.stoily-kit/addon/set-aside/<time>/`
-  (move the folder back to undo).
+  kit's programs. While an add-on is in use (or until the kit has cleaned up after one), the kit owns
+  `~/.agents/skills` and `~/.codex/skills`: a skill in either that the kit did not install is moved aside
+  next to it, never deleted (Codex's own `~/.codex/skills/.system` is left alone), into
+  `~/.agents/.stoily-set-aside/<time>/` or `~/.codex/.stoily-set-aside/<time>/` (move the folder back to
+  undo); a skill that cannot be moved is named, with the `mv` to run by hand. With no add-on the kit leaves
+  those folders exactly as they are.
 - **Branches and tags (`@ref`).** The kit reads the ref again at every setup. Work on a `next` branch and
-  try it from a Codespace that names `@next`; for daily work name a tag (`@v1`). Moving the `v1` tag to a
+  try it from a Codespace that names `@next`; for daily work name a tag (`@v1`). A tag is only as fixed as
+  the people who can push to the add-on repo keep it; a 40-character commit sha (`@<sha>`) is the form
+  nobody can move. Moving the `v1` tag to a
   newer commit reaches every Codespace that names `@v1` at its next setup; a change people must opt into
   gets a new tag (`v2`), and the key moves when they are ready. A commit that breaks a rule is skipped
   (the kit does not fall back to the copy it read before), so naming a tag keeps a mistake on `next`
