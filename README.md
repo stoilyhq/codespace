@@ -481,7 +481,8 @@ shop conventions …) into `~/.agents/skills`. A sample add-on is in
   (the kit does not fall back to the copy it read before), so naming a tag keeps a mistake on `next`
   away from daily work.
 - **When it cannot be read, Codex still starts.** Setup (and `go`'s first step) prints at most one
-  line, and Codex starts on the Stoily rules alone; it is never a stop:
+  ℹ line (a ⚠ line may also name a skill it could not install or move), and Codex starts on the Stoily
+  rules alone; it is never a stop:
   `ℹ org add-on <key>: skipped — <why>; Codex runs on the Stoily rules alone`
   — `<why>` is, for example, `GitHub answers "not found" with this Codespace's token (no such repo or
   ref, or a private repo of another account)`, `the repo or ref holds no commit`, `"addonRepo" is not
