@@ -129,7 +129,7 @@ and its filters also drop `*_PROXY`, `CODEX_*`, `GITHUB_TOKEN` and `GH_TOKEN` by
 secret, no `CODEX_AUTH_JSON`, no proxy variable and no GitHub token reach them (Codex then adds its own
 `CODEX_*` ids). A `-c` flag or a store folder's `.codex/config.toml` that asks for `inherit = "all"`
 still gets `core`. `check` proves it:
-`✅ Codex's managed config = the kit's (/etc/codex/managed_config.toml): the commands Codex runs get PATH, HOME and the locale — no Codespaces secret`.
+`✅ Codex's managed config = the kit's (/etc/codex/managed_config.toml): the commands Codex runs get Codex's core variables only — no Codespaces secret` (kit 3.26.0 words it `… get PATH, HOME and the locale — …`).
 A missing or changed file is healed by a live kit's `go` before its check; only when passwordless
 `sudo` is refused, the live kill switch is set or the kit's layout is not live does `check` stop `go`
 at its check (step 3/6), with the fix line
@@ -279,6 +279,7 @@ agency), each person's own Stoily role on each store, and GitHub's repo permissi
 | `open-store --pending --name "<name>" --repo yes` (or `--repo no`) | the same, with no store yet: Codex creates the store under that name (`create_store`, asked first) and the kit links the folder to it; its repo is made unless `--repo no` (kit 3.21: no `--repo` = its private repo) |
 | `move <storeId>` | give an older repo, `<org>/client-<name>` or `<org>/stoily-store-<storeId>`, the current name `<org>/store-<storeId>` (GitHub forwards the old address). Say "move `<store>`" in the lobby Codex |
 | `fetch-site <url> [--images]` | download a page for Codex to rebuild → `source/` |
+| `drive get <link>` | bring the files behind a Google Drive link shared as "Anyone with the link" into `stoily/inputs/drive/`, read-only, with no Google sign-in. A Google Doc or Slides deck lands as PDF and a Sheet as CSV; a folder link brings the files one level down; 25 MiB a file, 100 MiB and 30 files a run (a folder of more than 30 files fetches nothing). Auto mode only (kit 3.27): Codex asks `go` to run it, only with a link from your own message; with auto off it prints `ℹ drive needs auto mode, which this org turned off: drop the files into stoily/inputs/ instead`. Private files: drop them into `stoily/inputs/` |
 | `photos fetch <plan.json>` / `photos finish <picks.json>` | licence-safe photos from Wikimedia Commons: previews + contact sheets in `source/photos/`, then crops in `stoily/assets/` + credits in `stoily/assets/sources.json` |
 | `upload-images sizes` / `upload-images <host>` | `sizes` (offline, Codex runs it): the re-encoded size of each `stoily/assets/` image, for `create_image_upload`. `<host>`: send each image, RE-ENCODED (never the file as read; metadata stripped, not a content guard), to the one-shot upload URLs in `stoily/assets/uploads.json` — only `…/uploads/<host>/<token>` URLs, `<host>` = this folder's COMMITTED HOST (no sign-in read) |
 | `site-check <host> [--custom-domain]` | read the live storefront against `stoily/site-check.json`: `<host>` must be this folder's HOST (and on Stoily's store zone, else `--custom-domain`); a table, exit 1 on a ❌ |
