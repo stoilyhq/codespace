@@ -227,7 +227,7 @@ The honest limits — this is a lock on Codex, not on the person at the keyboard
 - **Auto mode (on by default; `"auto": "off"` turns it off) removes the human check on the kit's
   PROGRAMS.** Everything above about reading the command line before you approve stops applying to
   them: Codex asks `go` for them instead of you, and `go` runs them (`save`, `photos`,
-  `upload-images`, `site-check`, `fetch-site` and `shots` in a store folder; only
+  `upload-images`, `site-check`, `fetch-site`, `shots` and (kit 3.27) `drive` in a store folder; only
   `open-store` (or its older name `new-client`) and `move` in the lobby) with their network
   and the Codespace's GitHub access. The LIVE Stoily changes ask exactly as with auto off: Codex shows
   what will change and waits for your yes in the chat (Codex's own click comes only before
