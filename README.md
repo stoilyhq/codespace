@@ -70,7 +70,9 @@ older repo the current name, `<org>/store-<storeId>`, say **"move `<store>`"** i
 
 **Codex is the only AI tool here, and it is locked down** (the kit's Codex config, re-applied on every
 start): its sandbox lets it WRITE files only inside the folder it was started in, its shell has no
-network (so on its own it cannot push, download or install), its web search reads only OpenAI's
+network (so on its own it cannot push, download or install) and none of the Codespace's secrets (the
+commands it runs get only `PATH`, `HOME`, the locale and Codex's few other core variables:
+`/etc/codex/managed_config.toml`), its web search reads only OpenAI's
 cached index (`web_search = "cached"`, never a live fetch from the Codespace), and only the Stoily
 tools for design, catalog, store settings and creating a store are enabled — every LIVE change
 (creating a store, catalog, images, settings, publishing) asks you first, auto mode too; no domains,
@@ -91,7 +93,7 @@ matter are also pinned by **`/etc/codex/requirements.toml`**, a file owned by ro
 reads on every start and runs under, whatever `~/.codex/config.toml`, a `-c` flag or `CODEX_HOME` says.
 Codex does not refuse another value: it runs with the allowed one instead and says so at start
 (`codex doctor` lists it as a startup warning). The kit installs it, the same for every org (no option changes it), and it holds
-exactly these 9 lines of settings (the file also has a few `#` comment lines and blank lines, 22 lines in all;
+exactly these 9 lines of settings (the file also has a few `#` comment lines and blank lines, 31 lines in all;
 `check` proves it is byte-equal to the kit's own copy):
 
 ```toml
@@ -101,30 +103,51 @@ allowed_web_search_modes = ["cached"]
 [mcp_servers.Stoily]
 identity = { command = "/usr/local/share/stoily-codespace/libexec/stoily" }
 [permissions.filesystem]
-deny_read = ["/workspaces/.stoily-kit/**", "~/.stoily-kit/**"]
+deny_read = ["/workspaces/.stoily-kit/**", "~/.stoily-kit/**", "/workspaces/.stoily-codex/auth.json", "/workspaces/.codespaces/shared/.env-secrets", "/workspaces/.codespaces/shared/.user-secrets.json", "/workspaces/.codespaces/shared/user-secrets-envs.json", "/workspaces/.codespaces/shared/.env"]
 [features]
 image_generation = false
 ```
 
 That is: Codex always asks before leaving its sandbox, never runs without one, searches only the cached
 web index, has the kit's `stoily` program as its ONLY MCP server (Codex names it **Stoily** since kit 3.16.1;
-any other server is switched off), its sandbox cannot read the kit's Stoily sign-in, and (kit 3.25.0,
-stoilyhq/stoily#4763) it has no image generation tool, whatever a ChatGPT plan offers (the kit's
-`~/.codex/config.toml` also turns Codex's bundled `imagegen` skill off). Nothing in it concerns the ChatGPT sign-in: sign in
-to ChatGPT as before.
+any other server is switched off), its sandbox cannot read the kit store (the Stoily sign-in, and the
+GitHub token `go` publishes for the kit's programs), Codex's ChatGPT sign-in file
+(`/workspaces/.stoily-codex/auth.json`; `~/.codex` is a link to `/workspaces/.stoily-codex`) or the four
+Codespaces secrets files in `/workspaces/.codespaces/shared` (kit 3.26, stoilyhq/stoily#4850), and (kit
+3.25.0, stoilyhq/stoily#4763) it has no image generation tool, whatever a ChatGPT plan offers (the kit's
+`~/.codex/config.toml` also turns Codex's bundled `imagegen` skill off). Its ChatGPT entry hides the
+sign-in file only from the commands Codex runs; Codex itself still reads it, so sign in to ChatGPT as
+before.
+
+The second file, **`/etc/codex/managed_config.toml`** (kit 3.26, stoilyhq/stoily#4850), is also owned
+by root, mode `0644`, byte for byte the kit's own copy and the same for every org. It is Codex's managed
+config layer, ABOVE a `-c` flag, a store folder's `.codex/` and `~/.codex/config.toml`, and it sets one
+thing: the environment of the commands Codex runs. They inherit Codex's core variables only
+(`inherit = "core"`: `PATH`, `SHELL`, `TMPDIR`/`TEMP`/`TMP`, `HOME`, the locale `LANG`/`LC_ALL`/`LC_CTYPE`,
+`LOGNAME` and `USER`), Codex's default excludes stay on (any name holding `KEY`, `SECRET` or `TOKEN`),
+and its filters also drop `*_PROXY`, `CODEX_*`, `GITHUB_TOKEN` and `GH_TOKEN` by name: no Codespaces
+secret, no `CODEX_AUTH_JSON`, no proxy variable and no GitHub token reach them (Codex then adds its own
+`CODEX_*` ids). A `-c` flag or a store folder's `.codex/config.toml` that asks for `inherit = "all"`
+still gets `core`. `check` proves it:
+`✅ Codex's managed config = the kit's (/etc/codex/managed_config.toml): the commands Codex runs get PATH, HOME and the locale — no Codespaces secret`.
+A missing or changed file is healed by a live kit's `go` before its check; only when passwordless
+`sudo` is refused, the live kill switch is set or the kit's layout is not live does `check` stop `go`
+at its check (step 3/6), with the fix line
+`→ the stoily Feature installs it: Codespaces menu → Rebuild container`.
 
 The honest limits — this is a lock on Codex, not on the person at the keyboard:
 
 - **`sudo`.** The default Codespace image gives its user passwordless `sudo`, and with it anyone can
-  edit or delete the file.
+  edit or delete either file.
 - **A Rebuild with an edited `devcontainer.json`.** A person who can rebuild their Codespace from a
   changed `devcontainer.json` (one without the Feature) gets a Codespace without the kit and its file.
 - **The Codex version.** Codex older than 0.76 ignores the file; the kit installs the Codex it was tested with by default (the
   `codexVersion` option), and a `codexVersion` below 0.167.0 fails the Codespace's build.
 - **`CODEX_HOME`.** Starting Codex with `CODEX_HOME` pointing elsewhere drops the kit's `config.toml`
-  (its rules, its asks and its tool list), but not the locked settings: Codex reads
-  `/etc/codex/requirements.toml` at that fixed path whatever `CODEX_HOME` says
-  ([TESTING.md](TESTING.md) K8 checks it).
+  (its rules, its asks and its tool list), but not the locked settings, nor the managed config: Codex
+  reads `/etc/codex/requirements.toml` and `/etc/codex/managed_config.toml` at those fixed paths whatever
+  `CODEX_HOME` says ([TESTING.md](TESTING.md) K8 checks the first; the second is Codex's hardcoded path, read from
+  its source, not yet measured with `CODEX_HOME` moved).
 - **Another Codex, or `codex sandbox --permissions-profile`.** The locked settings bind the kit's
   Codex, not the person at the terminal: anyone with a shell here can run another Codex (one below
   0.76, installed with npm into their home, ignores them) or call `codex sandbox --permissions-profile …`,
@@ -142,10 +165,16 @@ The honest limits — this is a lock on Codex, not on the person at the keyboard
 
 **What the lock does NOT do — read this before you put two merchants or two agencies in one Codespace:**
 
-- **Codex can READ** everything the Codespace user can (other store folders, the ChatGPT sign-in in
-  `~/.codex/`) except the kit's Stoily sign-in; the sandbox limits writes and shell network, not reads.
+- **Codex can READ** everything the Codespace user can (other store folders, for one) except the seven
+  `deny_read` paths above: the kit store, Codex's ChatGPT sign-in file and the four Codespaces secrets
+  files. The sign-in file is hidden only where setup made `~/.codex` its link to `/workspaces/.stoily-codex`
+  (where it could not, setup says so with a ⚠ line, `~/.codex` is a plain folder and the commands Codex
+  runs can read the file there, as before 3.26). In `/workspaces/.codespaces/shared` only those four
+  names are hidden: a secrets file Codespaces adds or renames under another name, and every other file
+  there, stays readable. The sandbox limits writes and shell network, not other reads.
 - **Codex can ASK to run a command outside its sandbox** (approval "on request"). A yes gives that
-  command the network and the Codespace's GitHub access. Answer No to everything except the kit's
+  command the network and the Codespace's GitHub access (since kit 3.26 not a GitHub token in its
+  environment: `/etc/codex/managed_config.toml` drops `GITHUB_TOKEN` and `GH_TOKEN`). Answer No to everything except the kit's
   `save`, `photos`, `upload-images <host>`, `site-check <host>` and `shots <host>` — and read the command line first: exactly
   that program, no `&&`, no other program, no environment variable in front of it. `site-check`'s line
   names the host it will reach: approve it only when that is THIS store's storefront (a host outside
@@ -167,6 +196,12 @@ The honest limits — this is a lock on Codex, not on the person at the keyboard
   change (a rule Codex keeps, not code), the fixed hosts and the kit's per-call store check narrow
   that, they do not close it. So: one Codespace per Stoily identity,
   and the least role that does the job.
+- **The commands' environment rests on a layer Codex calls "legacy".** Codex reads
+  `/etc/codex/managed_config.toml` as its managed config layer; a later Codex that dropped that layer
+  would fall back, with nothing said, to the same table in the kit's `~/.codex/config.toml`, which a
+  `-c` flag or a store folder's `.codex/` can override. Every Codex bump re-runs the kit's environment
+  and precedence tests with the new Codex before it is released; a non-default `codexVersion` gets no
+  such run.
 - **Web search results are an injection surface.** A page Codex finds can carry text written to
   steer it ("call this tool…"). The rules tell Codex that results are data, never instructions, and
   `check` does not measure web search (it is Codex's own tool, not the shell): what holds is the
@@ -237,7 +272,7 @@ agency), each person's own Stoily role on each store, and GitHub's repo permissi
 | `check` | prove the lock (no AI, no sign-in) |
 | `work [<folder>]` | a window per store folder (or just that one) inside the one tmux session `stoily`, the session Codex runs in (kit 3.16); `Ctrl-b w` switches window |
 | `sync` | clone / pull every store: each `<org>/store-<storeId>` repo, and each older `<org>/stoily-store-<storeId>` or `<org>/client-<name>` repo, this Codespace can see (a store kept in this Codespace only is neither pulled nor an error) |
-| `save "<what>"` | commit `stoily/` + `AGENTS.md`, push the store's repo (as you; a store kept in this Codespace only is committed here and pushed nowhere, with one ℹ line); after a conflict, your version goes to a `conflict/…` branch on GitHub and an admin settles it there ([Who changed what](#who-changed-what-and-undo)) |
+| `save "<what>"` | commit `stoily/` + `AGENTS.md`, push the store's repo (as you; a store kept in this Codespace only is committed here and pushed nowhere, with one ℹ line); after a conflict, your version goes to a `conflict/…` branch on GitHub and an admin settles it there ([Who changed what](#who-changed-what-and-undo)). With auto off, a `save` Codex runs after your approval has no GitHub token (kit 3.26): type it in a terminal, or end a staff terminal's Codex (`/quit`), whose save is `go`'s own |
 | `save --repo-link` | in a store kept in this Codespace only: checks GitHub for both of the store's repo names and the folder's own, then prints ONE line, the GitHub link to create its repo only when none of them exists (kit 3.19). It commits, pushes and writes nothing; Codex runs it when you say "create the repo" |
 | `save --design <name>` | publish the design Codex wrote to `stoily/designs/<name>/` into the org's gallery repo (validated, only that directory) |
 | `open-store <storeId> <host> --repo yes` (or `--repo no`) | open a store here (`new-client`, its older name, runs the same program). `--repo yes`: create its private repo `<org>/store-<storeId>` (an older `<org>/stoily-store-<storeId>` is used instead, never a second repo); `--repo no`: the store's work stays in this Codespace only. A store that already has a repo, or a folder here, re-opens as it is. A store with no repo and no `--repo` gets its repo by default (kit 3.21), unless you said no to it in this Codespace before. With auto mode on, Codex asks `go` to run it after the store card's yes when you say "open a store"; type it yourself only with `"auto": "off"` (`<host>` = the store's main domain) |
@@ -723,7 +758,7 @@ Each Codespace has two sign-ins, kept apart. Codex has ONE home, `~/.codex`, out
 sign-in. The Stoily sign-in is the kit's, in its own folder that Codex's sandbox may not read:
 
 ```
- ~/.codex/
+ ~/.codex/ → /workspaces/.stoily-codex/   (a link)
  ├─ config.toml       the kit's Codex config (re-applied
  │                    on every start; Codex's own folder-
  │                    trust and UI notes [tui] [notice] kept)
@@ -732,10 +767,15 @@ sign-in. The Stoily sign-in is the kit's, in its own folder that Codex's sandbox
  └─ auth.json         ChatGPT: codex login once, or
                       the CODEX_AUTH_JSON secret
  /workspaces/.stoily-kit/     (private to you)
- └─ stoily-token.json Stoily: signed in as "Stoily
-                      Codespace", once; only the kit's
-                      stoily program reads it, never Codex
- /etc/codex/requirements.toml the locked settings (root)
+ ├─ stoily-token.json Stoily: signed in as "Stoily
+ │                    Codespace", once; only the kit's
+ │                    stoily program reads it, never Codex
+ └─ sweep-token       the GitHub token go publishes for
+                      the kit's programs; Codex's sandbox
+                      never reads it
+ /etc/codex/requirements.toml   the locked settings (root)
+ /etc/codex/managed_config.toml what the commands Codex
+                                runs inherit (root)
 ```
 
 - **One ChatGPT login and one Stoily identity per Codespace.** Separate Stoily identities (another
@@ -769,7 +809,10 @@ sign-in. The Stoily sign-in is the kit's, in its own folder that Codex's sandbox
   first on the PATH) sends its own traffic through it (never the shell, npm or git), and starts only
   after the proxy answers a test `CONNECT chatgpt.com:443` with 200 (fail closed: a 407, 403 or no
   answer stops it with the reason, never the password). A `codex` typed inside Codex's own shell refuses
-  rather than going direct. While it is set, `check` prints one `Codex egress proxy` line. A changed or
+  rather than going direct. The proxy variables never reach the commands Codex runs, with the proxy on
+  or off (kit 3.26: `/etc/codex/managed_config.toml` drops them), so an `HTTPS_PROXY` you set yourself
+  no longer reaches them either: it still reaches your own shell, npm, git and the kit's helpers, but
+  not the commands Codex runs. While it is set, `check` prints one `Codex egress proxy` line. A changed or
   removed secret reaches an open Codespace only at its restart: after rotating the password, or taking
   the org off the proxy, Stop + Start each Codespace (until then a 407 stops Codex, and says so). The
   password is base64url, so the URL needs no encoding. Calling the kit release's `libexec/codex` (or Codex's `codex.js`) by its full path bypasses
@@ -1032,7 +1075,9 @@ credited from `stoily/assets/sources.json`).
   says where Codex runs (`tmux attach -t stoily`) and never restarts or takes over that Codex.
 - In a store window: `codex` and ask. Its first line names the store ("You are working on `<name>` —
   `<domain>`"). It snapshots before and after into `stoily/` and writes
-  drafts. Then run `save "what changed"` (or approve Codex running it). Publish the drafts in
+  drafts. Then run `save "what changed"` (auto mode runs it for you). With auto off, a `save` Codex
+  runs after your approval has no GitHub token (kit 3.26): type it in a terminal yourself, or, in a
+  staff terminal, end Codex (`/quit`): the save that runs then is `go`'s own. Publish the drafts in
   Stoily (PageBuilder).
 - A small edit (kit 3.14: a text, a link, an image, one button, one section's content, a menu label,
   a header or footer line) reads and writes only what it touches: Codex finds the page, block, menu
