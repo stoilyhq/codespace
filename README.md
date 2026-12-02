@@ -1057,7 +1057,9 @@ credited from `stoily/assets/sources.json`).
 - One Codex, one tmux session (kit 3.16): Codex runs inside one tmux session, `stoily`. Opening a new
   terminal moves the RUNNING Codex there: the same chat, even mid-answer, nothing restarts. The old
   terminal says "Codex moved to a newer terminal — it keeps running there. Press Enter to bring it
-  back here." A terminal opened while another is still setting up or signing in waits, then joins it.
+  back here." A setup or a sign-in moves the same way, at once (kit 3.28): the newest terminal shows the
+  sign-in prompt, and the old one says "go moved to a newer terminal — it goes on there. Press Enter to
+  bring it back here.", even when a closed browser left the old terminal open.
 - Another store: exit Codex (`/quit`; a store's Codex tells you the same when you ask it for another
   store): the start folder (the lobby) opens in the same terminal; say "open a store" or "continue
   `<store>`" there (auto mode; staff terminals too since kit 3.16.1, see
