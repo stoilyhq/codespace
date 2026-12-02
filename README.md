@@ -771,6 +771,11 @@ sign-in. The Stoily sign-in is the kit's, in its own folder that Codex's sandbox
  ├─ stoily-token.json Stoily: signed in as "Stoily
  │                    Codespace", once; only the kit's
  │                    stoily program reads it, never Codex
+ ├─ proxy.log         the kit proxy's own record of each
+ │  proxy.log.1       Stoily call (kit 3.29): times, the
+ │                    method and tool name, never a token,
+ │                    a header or what a call carried;
+ │                    two files of at most 1 MiB each
  └─ sweep-token       the GitHub token go publishes for
                       the kit's programs; Codex's sandbox
                       never reads it
