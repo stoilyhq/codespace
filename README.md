@@ -762,7 +762,9 @@ sign-in. The Stoily sign-in is the kit's, in its own folder that Codex's sandbox
  ~/.codex/ → /workspaces/.stoily-codex/   (a link)
  ├─ config.toml       the kit's Codex config (re-applied
  │                    on every start; Codex's own folder-
- │                    trust and UI notes [tui] [notice] kept)
+ │                    trust — go writes it for each store
+ │                    folder it opens, so Codex never asks
+ │                    — and UI notes [tui] [notice] kept)
  ├─ AGENTS.md         the kit's rules (+ the org add-on,
  │                    in the kit's frame)
  └─ auth.json         ChatGPT: codex login once, or
