@@ -278,7 +278,7 @@ agency), each person's own Stoily role on each store, and GitHub's repo permissi
 | `open-store <storeId> <host> --repo yes` (or `--repo no`) | open a store here (`new-client`, its older name, runs the same program). `--repo yes`: create its private repo `<org>/store-<storeId>` (an older `<org>/stoily-store-<storeId>` is used instead, never a second repo); `--repo no`: the store's work stays in this Codespace only. A store that already has a repo, or a folder here, re-opens as it is. A store with no repo and no `--repo` gets its repo by default (kit 3.21), unless you said no to it in this Codespace before. With auto mode on, Codex asks `go` to run it after the store card's yes when you say "open a store"; type it yourself only with `"auto": "off"` (`<host>` = the store's main domain) |
 | `open-store --pending --name "<name>" --repo yes` (or `--repo no`) | the same, with no store yet: Codex creates the store under that name (`create_store`, asked first) and the kit links the folder to it; its repo is made unless `--repo no` (kit 3.21: no `--repo` = its private repo) |
 | `move <storeId>` | give an older repo, `<org>/client-<name>` or `<org>/stoily-store-<storeId>`, the current name `<org>/store-<storeId>` (GitHub forwards the old address). Say "move `<store>`" in the lobby Codex |
-| `fetch-site <url> [--images]` | download a page for Codex to rebuild → `source/` |
+| `fetch-site <url> [--images [--image-host <host>]…]` | download a page for Codex to rebuild → `source/`; `--image-host` also takes that host's images (a site builder's photo CDN), once the rights are settled |
 | `drive get <link>` | bring the files behind a Google Drive link shared as "Anyone with the link" into `stoily/inputs/drive/`, read-only, with no Google sign-in. A Google Doc or Slides deck lands as PDF and a Sheet as CSV; a folder link brings the files one level down; 25 MiB a file, 100 MiB and 30 files a run (a folder of more than 30 files fetches nothing). Auto mode only (kit 3.27): Codex asks `go` to run it, only with a link from your own message; with auto off it prints `ℹ drive needs auto mode, which this org turned off: drop the files into stoily/inputs/ instead`. Private files: drop them into `stoily/inputs/` |
 | `drive pick` / `drive get` | (kit 3.38) bring files the person picks from their own Google Drive: `pick` prints a Google link (scope `drive.file` only), the person signs in, picks files in Google's own file chooser and pastes back the address the browser stopped on; `get` lands those files in `stoily/inputs/drive/` |
 | `drive pick --folder` / `drive list` / `drive get --folder` / `drive put <path>…` | (kit 3.38) ONE Drive folder this store remembers: `put` sends store files into it (else to `Stoily/<NAME>`); `list` / `get --folder` see the files the kit put there and every file the person picked — a file added in the browser needs one `drive pick` that selects it (Google grants a picked folder, not what is in it) |
@@ -1050,9 +1050,11 @@ ALL its stores ticked — or sign in once more and tick "All my stores" (see the
 | categories and products (LIVE, Admin/Owner) | "add a Clocks category and these 4 products" | `list_categories` → `create_category` → `upsert_product` (by SKU) → `set_product_image` |
 | the store logo (LIVE) | "draw a logo and set it" | `logo` (SVG → PNG) → `create_image_upload` + `upload-images <host>` → `set_logo` |
 
-**Cloning and copyright:** Codex copies words and images only from a domain the store has proven it
-owns (`list_verified_domains`: its own storefront and DNS-verified domains). From any other site it
-takes layout and style only and writes fresh copy. **Images** go through `create_image_upload` (one-shot
+**Cloning and copyright:** Codex copies words and images from a domain the store has proven it
+owns (`list_verified_domains`: its own storefront and DNS-verified domains) or, since kit 3.40, from a
+site the merchant confirms in their own words is theirs to reuse (an intake asks that question up front
+and records the answer). From any other site it takes layout and style only, writes fresh copy and says
+so. **Images** go through `create_image_upload` (one-shot
 upload URLs, up to 30 at a time) and `upload-images <host>` (you run it), then `upload_image` /
 `set_product_image` / `set_logo` with the upload id — never as base64 inside the AI's message. Photos
 from the web come only through `photos` (Wikimedia Commons, CC0 / public domain / CC BY / CC BY-SA,
