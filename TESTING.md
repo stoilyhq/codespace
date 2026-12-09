@@ -73,7 +73,7 @@ which T4–T5 create.
   approval.
 - `go` asks for every scope the kit's tools need (catalog = `products:*`, store settings =
   `config:*`) in one consent.
-- Kit 3.42+: `go` prints a link (`https://admin.stoily.com/device#XXXX-XXXX`) and the same code. The
+- Kit 3.42+: `go` prints a link to Stoily's `/device` page (the code after `#`) and the same code. The
   page must show that code; after you approve, the terminal says `signed in to Stoily` by itself
   (RFC 8628 device code, no paste). The code lasts 10 minutes; when it runs out the terminal asks for
   Enter and prints a new one.
