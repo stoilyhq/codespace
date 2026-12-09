@@ -326,9 +326,9 @@ Codespace), and `check` says so.
 4. **Code → Codespaces → Create codespace**. Approve the repository access it asks for (write access to
    `<org>/*`, so it can push the store repos).
 5. Nothing to type in the terminal. The first terminal signs you in to ChatGPT as before (it shows a
-   code to enter on a web page) and to Stoily as **Stoily Codespace** (open the link it prints, sign
-   in, tick **"All my stores, including future ones"**, approve, then paste the address your browser
-   ends on back into the terminal — see [Sign-ins](#sign-ins-chatgpt-and-stoily)), checks
+   code to enter on a web page) and to Stoily as **Stoily Codespace** (open the link it prints, check
+   that the page shows the terminal's code, sign in, tick **"All my stores, including future ones"**
+   and approve: the terminal finishes by itself — see [Sign-ins](#sign-ins-chatgpt-and-stoily)), checks
    that everything is locked down, then opens Codex. This works the same for any GitHub account, the
    `owner` or not.
    - No store open yet? Type **"open a store"** in Codex (the older "set up a client" still works).
@@ -839,14 +839,17 @@ sign-in. The Stoily sign-in is the kit's, in its own folder that Codex's sandbox
 **Sign-in runbook** (`go` does all of it): sign in to ChatGPT as before (`codex login --device-auth`
 once, or the shared secret), then to Stoily — once; later starts reuse it:
 
-1. `go` prints a link to Stoily's sign-in page. Open it and sign in with this Codespace's Stoily
-   account.
-2. The consent page names the app **Stoily Codespace** and lists your stores: tick **"All my
-   stores, including future ones"** (or only the stores this Codespace may reach, up to 50) and
-   approve.
-3. Your browser then lands on an address starting `http://127.0.0.1:` that does not load. That is
-   expected: copy that whole address from the address bar and paste it into the terminal at
-   `address:`, right away: it works once.
+1. `go` prints a link to Stoily's sign-in page and a code (like `BCDF-GHJK`). Open the link on any
+   device and sign in with this Codespace's Stoily account.
+2. The page shows the code: go on only if it is the one your terminal shows and you started this
+   sign-in yourself, just now (a code a website, an email or another person gave you: cancel). It
+   names the app **Stoily Codespace** and lists your stores: tick **"All my stores, including future
+   ones"** (or only the stores this Codespace may reach, up to 50) and approve.
+3. The terminal finishes by itself (kit 3.42+): nothing to paste. The code lasts 10 minutes; when it
+   runs out, press Enter in the terminal for a new one. Only if Stoily cannot offer the code does `go`
+   fall back to the older way: your browser lands on an address starting `http://127.0.0.1:` that
+   does not load; copy that whole address and paste it into the terminal at `address:`, right away:
+   it works once.
 
 `go` asks for every scope the kit's tools need in that one sign-in, records them, and signs in again
 only when there is no sign-in, when it can no longer be refreshed, or when a new kit needs other
@@ -1163,9 +1166,10 @@ language for a Codespace; it is gone.
 - **The lock is on Codex, not on people.** Anyone at the keyboard can edit files or run commands;
   the real walls are server-side: each person's own Stoily role (Editor/Admin/Owner) and store consent,
   and the Codespace's GitHub access (your org's repos only: the `<org>/*` grant).
-- **The Stoily sign-in ends on a page that does not load** (`http://127.0.0.1:<port>/…`): that is
-  expected, in a browser Codespace and in VS Code desktop alike. Copy that full address from the
-  address bar and paste it into the terminal at `address:`, right away — it works once.
+- **The Stoily sign-in finishes by itself** (a link and a code, kit 3.42+). Only its fallback ends on
+  a page that does not load (`http://127.0.0.1:<port>/…`), in a browser Codespace and in VS Code
+  desktop alike: copy that full address from the address bar and paste it into the terminal at
+  `address:`, right away — it works once.
 - **The LIVE changes always ask you first, auto mode too** (the 12: `set_store_config`,
   `set_store_language`, `create_category`, `update_category`, `move_category`, `upsert_product`,
   `set_product_image`, `set_logo`, `create_image_upload`, `upload_image`, `create_store`,

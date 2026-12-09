@@ -73,9 +73,14 @@ which T4–T5 create.
   approval.
 - `go` asks for every scope the kit's tools need (catalog = `products:*`, store settings =
   `config:*`) in one consent.
-- After you approve, your browser lands on `http://127.0.0.1:<port>/callback?…`, a page that does
-  not load (in a browser Codespace and in VS Code desktop alike): copy that whole address and paste it
-  into the terminal at `address:`, right away — the code works once.
+- Kit 3.42+: `go` prints a link (`https://admin.stoily.com/device#XXXX-XXXX`) and the same code. The
+  page must show that code; after you approve, the terminal says `signed in to Stoily` by itself
+  (RFC 8628 device code, no paste). The code lasts 10 minutes; when it runs out the terminal asks for
+  Enter and prints a new one.
+- Fallback (Stoily does not offer the code sign-in): your browser lands on
+  `http://127.0.0.1:<port>/callback?…`, a page that does not load (in a browser Codespace and in VS
+  Code desktop alike): copy that whole address and paste it into the terminal at `address:`, right
+  away — the code works once.
 - The token lands in `/workspaces/.stoily-kit/stoily-token.json` (the folder private to you, a file,
   never the keyring). Codex's sandbox may not read it. `~/.codex/.credentials.json` (where Codex kept
   it before kit 3.10) is deleted by `go`.
