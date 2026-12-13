@@ -68,7 +68,7 @@ If GitHub has BOTH names as two different repos, the kit never picks one by itse
 for the store does, or an admin (see **Older store repos** in [A new store](#a-new-store)). To give an
 older repo the current name, `<org>/store-<storeId>`, say **"move `<store>`"** in Codex.
 
-**Only the AI tools your org lists run here** (Codex, unless the org's
+**The kit runs only the AI assistants your org lists** (Codex, unless the org's
 [`agents`](#the-orgs-ai-assistants-agents) names GitHub Copilot too), **and Codex is locked down** (the kit's Codex config, re-applied on every
 start): its sandbox lets it WRITE files only inside the folder it was started in, its shell has no
 network (so on its own it cannot push, download or install) and none of the Codespace's secrets (the
@@ -265,17 +265,26 @@ The honest limits — this is a lock on Codex, not on the person at the keyboard
   anyone can push to.
 - **An org owner decides which AI assistants run.** Anyone who can push to `<org>/codespace` can set
   `agents` ([The org's AI assistants](#the-orgs-ai-assistants-agents)). The lock described in this README
-  is Codex's: GitHub Copilot, where the org lists it, runs under the kit's own settings for Copilot, which
-  do not match Codex's in every point. Read what holds for Copilot in the notes of the kit release that
-  supports it before you list it.
+  is Codex's: GitHub Copilot, where the org lists it, runs under the kit's own settings for Copilot (its
+  locked settings, root's `/etc/github-copilot/managed-settings.json`, its sandbox, and the kit's one way
+  to start it), which do not match Codex's in every point. Copilot's own read, edit and web tools run
+  OUTSIDE its sandbox: only the permission rules of its locked settings stand between them and the kit's
+  folder, Codex's sign-in and the Codespaces secrets files, and how those rules bind is measured only with
+  a Copilot seat ([TESTING.md](TESTING.md) track 13). The locked settings bind any Copilot on the
+  machine, but passwordless sudo can remove them (the kit's start then refuses; a Copilot started
+  another way runs with none), and the environment with no token holds only for a Copilot the kit
+  starts. Copilot is offered neither `create_store` nor `publish_all_drafts`. List Copilot only once a
+  kit release that supports it has passed those measurements.
 
 The walls that hold are server-side and per person: **one Codespace per Stoily identity** (and per
 agency), each person's own Stoily role on each store, and GitHub's repo permissions.
 
 | Program | Does |
 |---|---|
-| `go` | the whole first run in order (pull → setup → store → check → logins → check → Codex); stops at the first ❌. Runs by itself in a new Codespace's first terminal; with no store open yet it opens the lobby, where you say "open a store" |
+| `go` | the whole first run in order (pull → setup → store → check → logins → check → Codex); stops at the first ❌. Runs by itself in a new Codespace's first terminal; with no store open yet it opens the lobby, where you say "open a store". Where the org's `agents` lists GitHub Copilot, `go --agent codex` or `go --agent copilot` picks the assistant ([The org's AI assistants](#the-orgs-ai-assistants-agents)) |
 | `check` | prove the lock (no AI, no sign-in) |
+| `copilot` | GitHub Copilot, only where the org's `agents` lists it (elsewhere: `Copilot is not one of this team's assistants.`): the kit's one way to start it, with its sandbox, its locked settings and the kit's Stoily server; it refuses the flags that would loosen them (`--no-sandbox`, `--allow-all`, `--yolo`, …) |
+| `copilot-probe` | Copilot's rails seen from inside it, names and counts only: "run copilot-probe" in Copilot; `copilot-probe --plant`, then `--verify`, in your own terminal test Copilot's own read tool |
 | `work [<folder>]` | a window per store folder (or just that one) inside the one tmux session `stoily`, the session Codex runs in (kit 3.16); `Ctrl-b w` switches window |
 | `sync` | clone / pull every store: each `<org>/store-<storeId>` repo, and each older `<org>/stoily-store-<storeId>` or `<org>/client-<name>` repo, this Codespace can see (a store kept in this Codespace only is neither pulled nor an error) |
 | `save "<what>"` | commit `stoily/` + `AGENTS.md`, push the store's repo (as you; a store kept in this Codespace only is committed here and pushed nowhere, with one ℹ line); after a conflict, your version goes to a `conflict/…` branch on GitHub and an admin settles it there ([Who changed what](#who-changed-what-and-undo)). With auto off, a `save` Codex runs after your approval has no GitHub token (kit 3.26): type it in a terminal, or end a staff terminal's Codex (`/quit`), whose save is `go`'s own |
@@ -563,16 +572,16 @@ shop conventions …) into `~/.agents/skills`. A sample add-on is in
 ### The org's AI assistants (`agents`)
 
 Codex is the AI assistant of every Codespace unless the org lists another one. `agents` in
-`<org>/codespace`'s `.devcontainer/stoily.json` names the assistants the org's Codespaces may start, in
-the order the kit tries them: the first one that can start opens.
+`<org>/codespace`'s `.devcontainer/stoily.json` names the assistants the org's Codespaces may run, in
+the org's order of preference: `go` opens the first one, or a member's own choice (below).
 
-| `"agents"` | The org's Codespaces start |
+| `"agents"` | What `go` opens |
 |---|---|
 | `""` or no key | Codex only (the default) |
 | `"codex"` | Codex only |
 | `"copilot"` | GitHub Copilot only |
-| `"codex,copilot"` | Codex; Copilot when Codex cannot start |
-| `"copilot,codex"` | Copilot; Codex when Copilot cannot start |
+| `"codex,copilot"` | Codex; GitHub Copilot for a member who chose it (`go --agent copilot`) |
+| `"copilot,codex"` | GitHub Copilot, and Codex wherever Copilot cannot open; Codex for a member who chose it (`go --agent codex`) |
 
 - **Exactly these five values.** No space, each name at most once, nothing else: any other value fails
   the updater's run (nothing is committed; the run's log names the value), and a kit that reads one
@@ -583,15 +592,64 @@ the order the kit tries them: the first one that can start opens.
   (an older copy refuses it and the updater's run goes red: copy the current renderer first). A kit that
   does not know the key ignores it and runs Codex only, as before: Copilot needs a kit release that
   supports it ([Updates and versions](#updates-and-versions) says how a new kit reaches a Codespace).
+  List Copilot only once that release has passed the measurements with a Copilot seat
+  ([TESTING.md](TESTING.md) track 13).
+- **Which one opens.** No question: `go` opens the member's own choice while the org lists it, else the
+  org's first. `go --agent codex` or `go --agent copilot` makes that choice and keeps it for the next
+  `go`; a choice the org does not list prints `⚠ Copilot is not one of this team's assistants.` (or
+  `⚠ Codex is not one of this team's assistants.`) and the org's first opens. Only Copilot falls back:
+  where it cannot open, `go` says why in one line, `⚠ <why> Codex opens instead.`, and opens Codex
+  when the list names it; with `"copilot"` alone it stops, `❌ Stopped: <why>`. Copilot cannot open in
+  a staff terminal (`go --loop`) or with a brief (`go -b`), in a store folder that has no store yet
+  (only Codex can create a store: Copilot is not given `create_store`), while the team's chats are
+  recorded, in a folder that still holds an AI assistant's own config (below), or before it is
+  installed: the first time, `go` waits for its install (at most 10 minutes).
+- **The kit starts Copilot only where the org lists it.** Its one way to start Copilot is the kit's
+  `copilot` command (`go` runs the same start); in an org that does not list Copilot it says `Copilot is
+  not one of this team's assistants.` and starts nothing. The list is not a wall around Codex: with
+  `"copilot"` alone `go` never opens Codex, but a `codex` typed in a terminal still runs.
 - **Copilot needs, for every member who uses it,** their own GitHub Copilot seat in the org (the org
   buys Copilot Business or Enterprise and gives that member a seat) **and** the org's "Copilot CLI"
   policy turned on (the org owner turns it on in GitHub → Settings → Copilot). Each person signs Copilot
-  in with their own GitHub account; the Codespace's GitHub token is not used for it. With no seat, or
-  with the policy off, Copilot does not open: the kit says so, and opens Codex when the list names it.
+  in with their own GitHub account (`go`'s step `4/6 sign in to GitHub Copilot`); the Codespace's
+  GitHub token never reaches Copilot. The kit cannot see a seat or the policy before a session: a
+  Copilot session that ends in error within 30 seconds of its start gets one line, `Copilot did not
+  open. The usual reasons: your GitHub account has no Copilot seat in this org (ask the org owner), or
+  the org's "Copilot CLI" policy is off (the org owner turns it on in GitHub → Settings → Copilot).`,
+  and `go` opens Codex when the list names it.
+- **One signed-in assistant per Codespace.** In an org that lists Copilot, every Codex start of `go`
+  first signs Copilot out (it removes the kit's Copilot sign-in file,
+  `/workspaces/.stoily-copilot/config.json`) and says `GitHub Copilot is signed out here before Codex
+  opens (one signed-in assistant per Codespace)`: Codex's sandbox does not hide Copilot's folder, so a
+  sign-in kept there would be readable from Codex's shell. Copilot then asks for the sign-in, and to
+  trust the folder, again. A `codex` typed in a terminal does not sign Copilot out.
+- **Copilot connects directly,** in an org with an egress proxy for Codex too (`CODEX_PROXY_URL`,
+  [Sign-ins](#sign-ins-chatgpt-and-stoily)): that proxy is Codex's alone, and no proxy variable reaches
+  Copilot.
 - **Not in a recorded org (yet).** With `"record": "on"` ([Recording staff
-  chats](#recording-staff-chats-kit-313)) the kit does not start Copilot, because only Codex chats can be
-  recorded so far; it says so in one line and opens Codex when the list names it. With `"copilot"` alone
-  nothing opens there, so list `codex` too. This holds until a kit release records Copilot chats as well.
+  chats](#recording-staff-chats-kit-313)) the kit does not start Copilot, in the owner's Codespace too,
+  because only Codex chats can be recorded so far: `Copilot is off here: this team's chats are recorded
+  for review, and Copilot chats cannot be recorded yet.`, and `go` opens Codex when the list names it.
+  With `"copilot"` alone nothing opens there, so list `codex` too. This holds until a kit release
+  records Copilot chats as well.
+- **A store folder's own AI config is removed.** While the org lists Copilot, the kit's scrub also
+  removes `.mcp.json`, `.github/mcp.json`, `.vscode/mcp.json`, `.github/copilot/`,
+  `.github/copilot-instructions.md`, `.github/instructions/`, `.github/hooks/`, `.github/skills/`,
+  `.github/agents/`, `.claude/`, `CLAUDE.md` and `GEMINI.md` from store folders and the start folder,
+  one ⚠ line each (`… — a Copilot override in a store repo undoes the lock; tell the org owner`), and
+  Copilot never opens in a folder that still holds one. The removal is the working copy's: `save`
+  commits only `stoily/` and `AGENTS.md`, so one removed outside `stoily/` is never pushed as a
+  deletion (one under `stoily/` is, with the next `save`). The org's gallery clone keeps them.
+- **`check` shows Copilot's rows** where the org lists it, among them its install, its locked settings
+  (`/etc/github-copilot/managed-settings.json`), its sandbox tools, its folder, its sign-in and the
+  folders' own config. A broken Copilot row never stops Codex, and a broken Codex lock row (Codex's
+  install, its settings, `/etc/codex`, its egress proxy) never stops Copilot. Where the org does not
+  list Copilot, a Copilot sign-in kept in the Codespace is a ❌.
+- **`copilot-probe`** measures Copilot's rails from inside it, names and counts only, never a value:
+  tell Copilot "run copilot-probe" (its last line is `copilot-probe: PASS n/n`, or `FAIL` with the checks
+  that failed). In your own terminal, `copilot-probe --plant`, then the one message it prints for
+  Copilot, then `copilot-probe --verify`, tests that Copilot's own read tool reads none of the kit's,
+  Copilot's or Codex's private files. [TESTING.md](TESTING.md) track 13 uses both.
 
 ### Feature options
 
@@ -623,7 +681,7 @@ options in `devcontainer.json` (never edit that file: the next render replaces i
 | `recordDays` | `""` | How many days a recorded chat is kept (whole days, `1`–`999`). Empty = 90. Used only with `"record": "on"` (otherwise it is not written). See [Retention](#recording-staff-chats-kit-313) for when old chats actually go. |
 | `repoService` | `""` | The https address of the org's repo service ([The org's repo service](#the-orgs-repo-service-kit-322)), which makes a new store's private repo. **Not a Feature option:** the updater checks it and never writes it into `devcontainer.json`; the kit (3.22 or later) reads it from `<org>/codespace`'s `stoily.json` on GitHub when a store needs its repo, so a change needs no Rebuild. Empty = no service (Stoily makes the repo until it switches that off; then the store is kept in this Codespace). Only `https://<host>[:<port>][/<path>]`: no user or password, no query, no fragment, no space, `'` or control character, and a `%` only as a `%XX` escape (the kit's own check refuses the same). Needs this repo's current `.github/stoily-render.js` in your copy (an older one refuses the key and the updater's run goes red). Whoever can push to `<org>/codespace` controls where the Codespace's GitHub token is sent: read "What the lock does NOT do". |
 | `addonRepo` | `""` | The org add-on ([Org add-on](#org-add-on-addonrepo)): `owner/name` or `owner/name@ref` (a branch or tag) of a small repo whose `rules.md` and skills the kit ADDS to Codex's rules, inside the kit's frame (the Stoily rules win). **Not a Feature option:** the updater checks it and never writes it into `devcontainer.json`, and it adds no Codespaces grant; the kit reads it from `<org>/codespace`'s `stoily.json` on GitHub at every setup, so a change needs no Rebuild. Empty = no add-on. Name a repo of the same owner as `<org>/codespace` (a private repo of another account is skipped with one ℹ line). Needs this repo's current `.github/stoily-render.js` in your copy (an older one refuses the key and the updater's run goes red). Whoever can push to `<org>/codespace` or to the add-on repo writes text every Codex of the org reads: read "What the lock does NOT do". |
-| `agents` | `""` | The org's AI assistants ([The org's AI assistants](#the-orgs-ai-assistants-agents)), in the order the kit tries them: `""` (Codex only), `"codex"`, `"copilot"`, `"codex,copilot"` or `"copilot,codex"`; nothing else is accepted. **Not a Feature option:** the updater checks it and never writes it into `devcontainer.json`; the kit reads it from `<org>/codespace`'s `stoily.json` on GitHub at every setup, so a change needs no Rebuild (a kit that does not know it runs Codex only). Copilot needs each member's own Copilot seat in the org and the org's "Copilot CLI" policy on, and does not start while `"record"` is `"on"`. Needs this repo's current `.github/stoily-render.js` in your copy (an older one refuses the key and the updater's run goes red). |
+| `agents` | `""` | The org's AI assistants ([The org's AI assistants](#the-orgs-ai-assistants-agents)), in the org's order of preference (`go` opens the first, or a member's own `go --agent` choice while the org lists it): `""` (Codex only), `"codex"`, `"copilot"`, `"codex,copilot"` or `"copilot,codex"`; nothing else is accepted. **Not a Feature option:** the updater checks it and never writes it into `devcontainer.json`; the kit reads it from `<org>/codespace`'s `stoily.json` on GitHub at every setup, so a change needs no Rebuild (a kit that does not know it runs Codex only). Copilot needs each member's own Copilot seat in the org and the org's "Copilot CLI" policy on, does not start while `"record"` is `"on"`, and connects directly (no egress proxy). Needs this repo's current `.github/stoily-render.js` in your copy (an older one refuses the key and the updater's run goes red). |
 | `codexVersion` | the kit's tested Codex | The `@openai/codex` npm version installed into the image (the Feature's option; not in `stoily.json`). The default is the version this kit release was tested with: a kit bot moves it to a newer stable Codex once a week (when one has been out 72 hours and passed the kit's tests) and releases a kit patch, so a Codespace gets it on create or Full Rebuild, and a kit 3.18+ Codespace at its next start (Updates and versions). `latest` takes the newest. A version below `0.167.0` fails the build: an older Codex does not enforce the locked settings. |
 
 An invalid value fails the updater's run (nothing is committed; the run's log names the value); an
@@ -831,6 +889,12 @@ sign-in. The Stoily sign-in is the kit's, in its own folder that Codex's sandbox
 - Both sign-ins are files, never the OS keyring; `check` reports whether each one is there and never
   prints them. The Stoily one sits under `/workspaces`, so it is kept across a Rebuild; deleting the
   Codespace deletes it.
+- **GitHub Copilot's sign-in** (only where the org's `agents` lists it: [The org's AI
+  assistants](#the-orgs-ai-assistants-agents)) is a third one: the person's own GitHub account, made at
+  `go`'s step `4/6 sign in to GitHub Copilot` and kept by Copilot in its own folder,
+  `/workspaces/.stoily-copilot/` (its `config.json`; the kit reads only whether it lists an account,
+  never a token). One signed-in assistant per Codespace: every Codex start of `go` removes that sign-in
+  first, and says so.
 - **A shared ChatGPT login (optional): the Codespaces secret `CODEX_AUTH_JSON`** (base64 of a
   `~/.codex/auth.json`). Set it on the org's `codespace` repo (repository level) and every Codespace
   of that repo starts signed in to that ChatGPT account. Each start, `setup` decides:
@@ -860,7 +924,9 @@ sign-in. The Stoily sign-in is the kit's, in its own folder that Codex's sandbox
   rather than going direct. The proxy variables never reach the commands Codex runs, with the proxy on
   or off (kit 3.26: `/etc/codex/managed_config.toml` drops them), so an `HTTPS_PROXY` you set yourself
   no longer reaches them either: it still reaches your own shell, npm, git and the kit's helpers, but
-  not the commands Codex runs. While it is set, `check` prints one `Codex egress proxy` line. A changed or
+  not the commands Codex runs. While it is set, `check` prints one `Codex egress proxy` line. GitHub
+  Copilot, where the org lists it, never uses this proxy: it connects directly, and no proxy variable
+  reaches it ([The org's AI assistants](#the-orgs-ai-assistants-agents)). A changed or
   removed secret reaches an open Codespace only at its restart: after rotating the password, or taking
   the org off the proxy, Stop + Start each Codespace (until then a 407 stops Codex, and says so). The
   password is base64url, so the URL needs no encoding. Calling the kit release's `libexec/codex` (or Codex's `codex.js`) by its full path bypasses
@@ -1283,7 +1349,10 @@ Ctrl+C, a crash) the store folder is saved to GitHub (`save`) and the start fold
 kit 3.16.1): say "open a store" or "continue `<store>`" there, for this store or another. With
 `"auto": "off"` Codex opens again in the same store instead, and a staff terminal cannot switch store
 yet (kit#75). A ❌ waits for Enter and retries. A staff terminal is Codex only, with no tmux keys, and
-closing a tab keeps Codex running (keep one tab open while it works, as above).
+closing a tab keeps Codex running (keep one tab open while it works, as above). Where the org's
+`agents` lists GitHub Copilot, a staff terminal still opens Codex: Copilot does not run in a staff
+terminal yet, and in an org that lists Copilot alone a staff terminal stops with that line
+([The org's AI assistants](#the-orgs-ai-assistants-agents)).
 Only one Codex runs per Codespace (a kernel file lock, released when that Codex ends, crash
 included): a second terminal takes the running Codex over, the same chat. VS Code can still open another
 terminal, so this is the default experience, not a wall: the locks that hold are the Codex sandbox and
@@ -1333,7 +1402,9 @@ started after recording was switched on is recorded — the ones `go` opens (the
 **"This chat is recorded for review"**) and also a `codex` someone runs by hand in another terminal,
 which shows no such line. Nothing typed before that Codespace's first recorded `go` is ever
 uploaded (an older chat that is picked up again uploads only its newer messages).
-The owner's Codespace is never recorded. With `owner` empty nobody is recorded, and `check` says
+The owner's Codespace is never recorded. GitHub Copilot's chats cannot be recorded yet, so while
+recording is on the kit does not start Copilot at all, in the owner's Codespace too
+([The org's AI assistants](#the-orgs-ai-assistants-agents)). With `owner` empty nobody is recorded, and `check` says
 "⚠  chats: recording is on, but the owner option is empty — nobody's chats are recorded". A
 Codespace whose GitHub login the kit cannot read records nothing and says so: "⚠ chats: recording is
 on, but this Codespace's GitHub login (GITHUB_USER) is not known — nothing is recorded here".
@@ -1439,6 +1510,11 @@ delete the repo to remove them all.
   `if: github.repository == 'stoilyhq/codespace'` (never in an org's copy), the updater by
   `if: github.repository != 'stoilyhq/codespace'` (only in an org's copy: here `devcontainer.json` IS
   the template). `test/run` pins both.
+- The strings `agents` takes are ONE table on two sides: `test/run`'s block "agents table (I-C14)" (the
+  renderer's) and the kit's own tests (`internal/orgagents`), each citing the other. No test reads the
+  other side's copy, so a change to the table is made in both, in the same release window. A mismatch
+  fails safe: a value the renderer takes and the kit does not runs Codex only (one ⚠ line), and a value
+  the kit takes and the renderer does not fails the org's updater run.
 - A change to `.devcontainer/devcontainer.json` here is a change to EVERY org's next render: keep its
   comments (the renderer strips them), one stoily Feature by tag, the `YOUR-ORG/*` placeholder grant.
   A new major is that tag plus `MAJOR` in `test/run`, in one commit, once that major is on GHCR (an
