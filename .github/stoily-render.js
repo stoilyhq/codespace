@@ -40,6 +40,14 @@
 // [A-Za-z0-9._-]{1,100}, not "." and not ending ".git"; ref [A-Za-z0-9._/-]{1,100} starting with a letter
 // or digit, without "//" or "/.", not ending in "/" or ".", no part of it ending ".lock"; no ".." anywhere
 // — exactly the set the kit's own check (addon.ParseKey) accepts.
+// agents (which AI assistants the org's Codespaces offer, in the order the kit tries them) is validated the
+// same way and NEVER written either (a template's own agents is dropped): the kit reads it from
+// <org>/codespace's .devcontainer/stoily.json on GitHub at run time, so a render with it is byte-identical
+// to one without. "" or absent = Codex only. The canonical table (the kit's internal/orgagents accepts and
+// refuses exactly these strings; test/run's "agents table" block holds the same lists):
+//   accepted: "" "codex" "copilot" "codex,copilot" "copilot,codex"
+//   refused:  any other string (a name twice, another name, a space, another case, another separator,
+//             a third item) and any non-string
 // Everything else comes from the template unchanged. A value that is not valid (the same rules as the
 // Feature's install-kit.sh), the placeholder YOUR-ORG, an unknown key or a template without exactly one
 // stoily Feature is refused: exit 1, nothing written. Same inputs → byte-identical output.
@@ -63,10 +71,11 @@ const RULES = {
   recordDays: [/^$|^[1-9][0-9]{0,2}$/, 'empty or whole days (1-999)'],
   repoService: [/^$|^https:\/\/[A-Za-z0-9.-]+(:[0-9]{1,5})?(\/([^\s'?#@%\u0000-\u001f\u007f\u0085]|%[0-9A-Fa-f]{2})*)?$/, 'empty or an https://host[/path] address (no user, password, query or fragment)'],
   addonRepo: [/^$|^[A-Za-z0-9]([A-Za-z0-9-]{0,37}[A-Za-z0-9])?\/[A-Za-z0-9._-]{1,100}(@[A-Za-z0-9][A-Za-z0-9._\/-]{0,99})?$/, 'empty, owner/name or owner/name@ref (a branch or tag)'],
+  agents: [/^$|^(codex|copilot)(,(codex|copilot))?$/, 'empty, "codex", "copilot", "codex,copilot" or "copilot,codex"'],
 };
-const DEFAULTS = { owner: '', maxHours: '', clientPrefix: 'client-', galleryRepo: '', auto: '', record: '', recordDays: '', repoService: '', addonRepo: '' };
+const DEFAULTS = { owner: '', maxHours: '', clientPrefix: 'client-', galleryRepo: '', auto: '', record: '', recordDays: '', repoService: '', addonRepo: '', agents: '' };
 // Options written only under a condition (below), never copied as they are.
-const CONDITIONAL = new Set(['auto', 'record', 'recordDays', 'repoService', 'addonRepo']);
+const CONDITIONAL = new Set(['auto', 'record', 'recordDays', 'repoService', 'addonRepo', 'agents']);
 
 // repoService: beyond its regex, refuse any "@" (userinfo, even an empty one: https://@h, https://:@h)
 // and a port outside 1-65535. Defence in depth: the regex alone already refuses "@" in host and path,
@@ -93,6 +102,12 @@ function addonRepoOk(key) {
   const ref = key.slice(at + 1);
   if (ref.includes('//') || ref.includes('/.') || ref.endsWith('/') || ref.endsWith('.')) return false;
   return !ref.split('/').some((part) => part.endsWith('.lock'));
+}
+
+// agents: what its regex cannot say — the same name twice ("codex,codex", "copilot,copilot") is refused.
+function agentsOk(list) {
+  const names = list === '' ? [] : list.split(',');
+  return new Set(names).size === names.length;
 }
 
 function die(msg) { process.stderr.write(`stoily-render: ${msg}\n`); process.exit(1); }
@@ -162,7 +177,7 @@ function main(argv) {
   if (!('org' in cfg)) die('.devcontainer/stoily.json: "org" is missing — set it to your GitHub org');
   for (const [k, [re, want]] of Object.entries(RULES)) {
     if (typeof v[k] !== 'string') die(`.devcontainer/stoily.json: "${k}" must be a string (${want})`);
-    if (!re.test(v[k]) || (k === 'galleryRepo' && v[k].includes('..')) || (k === 'repoService' && !repoServiceOk(v[k])) || (k === 'addonRepo' && !addonRepoOk(v[k]))) die(`.devcontainer/stoily.json: "${k}" = ${JSON.stringify(v[k])} is not ${want}`);
+    if (!re.test(v[k]) || (k === 'galleryRepo' && v[k].includes('..')) || (k === 'repoService' && !repoServiceOk(v[k])) || (k === 'addonRepo' && !addonRepoOk(v[k])) || (k === 'agents' && !agentsOk(v[k]))) die(`.devcontainer/stoily.json: "${k}" = ${JSON.stringify(v[k])} is not ${want}`);
   }
   if (v.org.toUpperCase() === 'YOUR-ORG') die('.devcontainer/stoily.json: "org" is still the placeholder YOUR-ORG — set it to your GitHub org');
 
@@ -193,6 +208,9 @@ function main(argv) {
   // the delete is the one guard that also drops a template's own value.
   delete opts.repoService;
   delete opts.addonRepo;
+  // agents: never written either (the kit reads it from GitHub at run time); CONDITIONAL keeps stoily.json's
+  // value out, and this delete drops a template's own (the one test that pins it: a template carrying agents).
+  delete opts.agents;
   tpl.features[fk] = opts;
 
   // ── the ONE Codespaces grant: <org>/* (built fresh: no other grant survives) ──

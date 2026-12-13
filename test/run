@@ -269,6 +269,37 @@ while IFS=$'\t' read -r k w; do
   else bad="$bad $k(rc $rc, want $w)"; fi
 done < "$RD/ar-gen.txt"
 is "…80 generated keys: each refused (nothing written) or byte-identical, as the rule says, both kinds seen" "$np$bad $([ "$nr" -gt 0 ] && [ "$na" -gt 0 ] && echo both)" "80 both"
+# agents (which AI assistants the org's Codespaces offer, in the order the kit tries them): validated, NEVER
+# written into devcontainer.json (the kit reads it from <org>/codespace's stoily.json on GitHub at run time): a
+# render with it is byte-identical to one without. The renderer adds no rule beyond the table: copilot with
+# record "on" renders (the kit refuses Copilot in a recorded org at run time, not the updater).
+# ── agents table (I-C14) — the canonical list .github/stoily-render.js cites: the kit's internal/orgagents
+# accepts and refuses EXACTLY these JSON values (each as the value of "agents"). A change here is a change
+# there, in the same release window. ──
+AGENTS_OK=('""' '"codex"' '"copilot"' '"codex,copilot"' '"copilot,codex"')
+AGENTS_BAD=('"codex,codex"' '"copilot,copilot"' '"Codex"' '"COPILOT"' '"Codex,copilot"' '"codex, copilot"' '"codex ,copilot"' '" codex"' '"codex "' '" "' '","' '",codex"' '"codex,"' '"codex,,copilot"' '"codex,copilot,codex"' '"codex,copilot,copilot"' '"codex;copilot"' '"codex copilot"' '"codex|copilot"' '"codex/copilot"' '"claude"' '"gemini"' '"copilot-cli"' '"github-copilot"' '"codex\n"' '"codex\t"' '"codex\u0000"' '7' 'true' 'false' 'null' '[]' '["codex"]' '["codex","copilot"]' '{}' '{"codex":true}')
+# ── end of the agents table ──
+agv() { printf '{"org":"%s","owner":"boss","maxHours":"6","clientPrefix":"client-","galleryRepo":"designs"%s,"agents":%s}\n' "$ORG" "${3:-}" "$1" > "$RD/ag-$2.json"; render "$tpl" "$RD/ag-$2.json" "$RD/ag-$2-out.json" >/dev/null; echo $?; }
+is "agents \"\", codex, copilot, codex,copilot, copilot,codex → each renders (exit 0)" "$(agv "${AGENTS_OK[0]}" empty) $(agv "${AGENTS_OK[1]}" codex) $(agv "${AGENTS_OK[2]}" copilot) $(agv "${AGENTS_OK[3]}" cxcp) $(agv "${AGENTS_OK[4]}" cpcx)" "0 0 0 0 0"
+for c in empty codex copilot cxcp cpcx; do
+  is "…agents $c → byte-identical to the render without it" "$(cmp -s "$RD/auto-none-out.json" "$RD/ag-$c-out.json" && echo same)" same
+done
+is "…no agents anywhere in any render" "$(cat "$RD"/ag-*-out.json | grep -c '"agents"')" 0
+is "…the ONE grant stays <org>/* (agents adds no Codespaces grant)" "$(rj "$RD/ag-cpcx-out.json" 'console.log(JSON.stringify(j.customizations.codespaces.repositories))')" "{\"$ORG/*\":{\"permissions\":{\"contents\":\"write\"}}}"
+is "agents copilot,codex with addonRepo, repoService, record on + auto off → byte-identical to the same render without it (copilot + record on is the kit's refusal, not the updater's)" "$(agv '"copilot,codex"' all ',"auto":"off","record":"on","recordDays":"7","repoService":"https://repos.example.com/x","addonRepo":"someone/addon@v1"') $(cmp -s "$RD/ar-rs-out.json" "$RD/ag-all-out.json" && echo same)" "0 same"
+printf '{"features":{"ghcr.io/stoilyhq/codespace/stoily:%s":{"agents":"copilot","codexVersion":"1"}}}\n' "$MAJOR" > "$RD/tpl-ag.json"
+is "a template that carries agents → dropped, with or without one in stoily.json (the template's other options kept)" "$(render "$RD/tpl-ag.json" "$RD/ag-cxcp.json" "$RD/tpl-ag-out.json" >/dev/null; render "$RD/tpl-ag.json" "$RD/stoily.json" "$RD/tpl-ag-none-out.json" >/dev/null; rj "$RD/tpl-ag-out.json" "const f=j.features['$FK'];console.log(('agents' in f)+' '+f.codexVersion)") $(cmp -s "$RD/tpl-ag-out.json" "$RD/tpl-ag-none-out.json" && echo same)" "false 1 same"
+cp "$RD/out.json" "$RD/keep.json"
+for bad in "${AGENTS_BAD[@]}"; do
+  printf '{"org":"%s","agents":%s}\n' "$ORG" "$bad" > "$RD/bad.json"
+  out="$(render "$tpl" "$RD/bad.json" "$RD/out.json")"; rc=$?
+  if [ "$rc" = 1 ] && cmp -s "$RD/out.json" "$RD/keep.json"; then ok "agents $bad → refused, nothing written"
+  else no "agents $bad → rc $rc (want 1), output $(cmp -s "$RD/out.json" "$RD/keep.json" && echo kept || echo CHANGED): $out"; fi
+  cp "$RD/keep.json" "$RD/out.json"
+done
+has "a bad agents says what is allowed" "$(printf '{"org":"%s","agents":"codex,codex"}\n' "$ORG" > "$RD/bad.json"; render "$tpl" "$RD/bad.json" "$RD/bad-out.json")" '"agents" = "codex,codex" is not empty, "codex", "copilot", "codex,copilot" or "copilot,codex"'
+has "a non-string agents says it must be a string" "$(printf '{"org":"%s","agents":["codex"]}\n' "$ORG" > "$RD/bad.json"; render "$tpl" "$RD/bad.json" "$RD/bad-out.json")" '"agents" must be a string'
+has "an unknown key names agents among the allowed keys" "$(printf '{"org":"%s","agent":"codex"}\n' "$ORG" > "$RD/bad.json"; render "$tpl" "$RD/bad.json" "$RD/bad-out.json")" 'unknown key "agent" (allowed: org, owner, maxHours, clientPrefix, galleryRepo, auto, record, recordDays, repoService, addonRepo, agents)'
 printf '{"name":"x","features":{"ghcr.io/devcontainers/features/node:1":{}}}\n' > "$RD/nofeat.json"
 for k in 'ghcr.io/stoilyhq/codespace/stoily@sha256:0123' 'ghcr.io/stoilyhq/codespace/stoily'; do
   printf '{"features":{"ghcr.io/stoilyhq/codespace/stoily:2":{},"%s":{}}}\n' "$k" > "$RD/two.json"; printf '{"features":{"%s":{}}}\n' "$k" > "$RD/one.json"

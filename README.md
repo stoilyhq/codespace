@@ -68,7 +68,8 @@ If GitHub has BOTH names as two different repos, the kit never picks one by itse
 for the store does, or an admin (see **Older store repos** in [A new store](#a-new-store)). To give an
 older repo the current name, `<org>/store-<storeId>`, say **"move `<store>`"** in Codex.
 
-**Codex is the only AI tool here, and it is locked down** (the kit's Codex config, re-applied on every
+**Only the AI tools your org lists run here** (Codex, unless the org's
+[`agents`](#the-orgs-ai-assistants-agents) names GitHub Copilot too), **and Codex is locked down** (the kit's Codex config, re-applied on every
 start): its sandbox lets it WRITE files only inside the folder it was started in, its shell has no
 network (so on its own it cannot push, download or install) and none of the Codespace's secrets (the
 commands it runs get only `PATH`, `HOME`, the locale and Codex's few other core variables:
@@ -262,6 +263,11 @@ The honest limits — this is a lock on Codex, not on the person at the keyboard
   store only) and the locked settings are not touched by it. But Codex reads it as rules: keep push on
   `<org>/codespace` and on the add-on repo to people you trust, and name a tag (`@v1`), not a branch
   anyone can push to.
+- **An org owner decides which AI assistants run.** Anyone who can push to `<org>/codespace` can set
+  `agents` ([The org's AI assistants](#the-orgs-ai-assistants-agents)). The lock described in this README
+  is Codex's: GitHub Copilot, where the org lists it, runs under the kit's own settings for Copilot, which
+  do not match Codex's in every point. Read what holds for Copilot in the notes of the kit release that
+  supports it before you list it.
 
 The walls that hold are server-side and per person: **one Codespace per Stoily identity** (and per
 agency), each person's own Stoily role on each store, and GitHub's repo permissions.
@@ -554,6 +560,39 @@ shop conventions …) into `~/.agents/skills`. A sample add-on is in
 7. Tag that commit `v1`, push the tag, and set `"addonRepo": "<org>/addon@v1"`. A later change: commit
    it to `next`, `addon check`, then move `v1` to it (or tag `v2` and move the key).
 
+### The org's AI assistants (`agents`)
+
+Codex is the AI assistant of every Codespace unless the org lists another one. `agents` in
+`<org>/codespace`'s `.devcontainer/stoily.json` names the assistants the org's Codespaces may start, in
+the order the kit tries them: the first one that can start opens.
+
+| `"agents"` | The org's Codespaces start |
+|---|---|
+| `""` or no key | Codex only (the default) |
+| `"codex"` | Codex only |
+| `"copilot"` | GitHub Copilot only |
+| `"codex,copilot"` | Codex; Copilot when Codex cannot start |
+| `"copilot,codex"` | Copilot; Codex when Copilot cannot start |
+
+- **Exactly these five values.** No space, each name at most once, nothing else: any other value fails
+  the updater's run (nothing is committed; the run's log names the value), and a kit that reads one
+  anyway runs Codex only and says so in one ⚠ line.
+- **Not a Feature option.** Like `addonRepo`, the updater checks it and never writes it into
+  `devcontainer.json`; the kit reads it from `<org>/codespace`'s `stoily.json` on GitHub at every setup,
+  so a change needs no Rebuild. Set it only once your copy's `.github/stoily-render.js` accepts the key
+  (an older copy refuses it and the updater's run goes red: copy the current renderer first). A kit that
+  does not know the key ignores it and runs Codex only, as before: Copilot needs a kit release that
+  supports it ([Updates and versions](#updates-and-versions) says how a new kit reaches a Codespace).
+- **Copilot needs, for every member who uses it,** their own GitHub Copilot seat in the org (the org
+  buys Copilot Business or Enterprise and gives that member a seat) **and** the org's "Copilot CLI"
+  policy turned on (the org owner turns it on in GitHub → Settings → Copilot). Each person signs Copilot
+  in with their own GitHub account; the Codespace's GitHub token is not used for it. With no seat, or
+  with the policy off, Copilot does not open: the kit says so, and opens Codex when the list names it.
+- **Not in a recorded org (yet).** With `"record": "on"` ([Recording staff
+  chats](#recording-staff-chats-kit-313)) the kit does not start Copilot, because only Codex chats can be
+  recorded so far; it says so in one line and opens Codex when the list names it. With `"copilot"` alone
+  nothing opens there, so list `codex` too. This holds until a kit release records Copilot chats as well.
+
 ### Feature options
 
 They live in your **`.devcontainer/stoily.json`**; the updater copies them into the Feature's
@@ -584,6 +623,7 @@ options in `devcontainer.json` (never edit that file: the next render replaces i
 | `recordDays` | `""` | How many days a recorded chat is kept (whole days, `1`–`999`). Empty = 90. Used only with `"record": "on"` (otherwise it is not written). See [Retention](#recording-staff-chats-kit-313) for when old chats actually go. |
 | `repoService` | `""` | The https address of the org's repo service ([The org's repo service](#the-orgs-repo-service-kit-322)), which makes a new store's private repo. **Not a Feature option:** the updater checks it and never writes it into `devcontainer.json`; the kit (3.22 or later) reads it from `<org>/codespace`'s `stoily.json` on GitHub when a store needs its repo, so a change needs no Rebuild. Empty = no service (Stoily makes the repo until it switches that off; then the store is kept in this Codespace). Only `https://<host>[:<port>][/<path>]`: no user or password, no query, no fragment, no space, `'` or control character, and a `%` only as a `%XX` escape (the kit's own check refuses the same). Needs this repo's current `.github/stoily-render.js` in your copy (an older one refuses the key and the updater's run goes red). Whoever can push to `<org>/codespace` controls where the Codespace's GitHub token is sent: read "What the lock does NOT do". |
 | `addonRepo` | `""` | The org add-on ([Org add-on](#org-add-on-addonrepo)): `owner/name` or `owner/name@ref` (a branch or tag) of a small repo whose `rules.md` and skills the kit ADDS to Codex's rules, inside the kit's frame (the Stoily rules win). **Not a Feature option:** the updater checks it and never writes it into `devcontainer.json`, and it adds no Codespaces grant; the kit reads it from `<org>/codespace`'s `stoily.json` on GitHub at every setup, so a change needs no Rebuild. Empty = no add-on. Name a repo of the same owner as `<org>/codespace` (a private repo of another account is skipped with one ℹ line). Needs this repo's current `.github/stoily-render.js` in your copy (an older one refuses the key and the updater's run goes red). Whoever can push to `<org>/codespace` or to the add-on repo writes text every Codex of the org reads: read "What the lock does NOT do". |
+| `agents` | `""` | The org's AI assistants ([The org's AI assistants](#the-orgs-ai-assistants-agents)), in the order the kit tries them: `""` (Codex only), `"codex"`, `"copilot"`, `"codex,copilot"` or `"copilot,codex"`; nothing else is accepted. **Not a Feature option:** the updater checks it and never writes it into `devcontainer.json`; the kit reads it from `<org>/codespace`'s `stoily.json` on GitHub at every setup, so a change needs no Rebuild (a kit that does not know it runs Codex only). Copilot needs each member's own Copilot seat in the org and the org's "Copilot CLI" policy on, and does not start while `"record"` is `"on"`. Needs this repo's current `.github/stoily-render.js` in your copy (an older one refuses the key and the updater's run goes red). |
 | `codexVersion` | the kit's tested Codex | The `@openai/codex` npm version installed into the image (the Feature's option; not in `stoily.json`). The default is the version this kit release was tested with: a kit bot moves it to a newer stable Codex once a week (when one has been out 72 hours and passed the kit's tests) and releases a kit patch, so a Codespace gets it on create or Full Rebuild, and a kit 3.18+ Codespace at its next start (Updates and versions). `latest` takes the newest. A version below `0.167.0` fails the build: an older Codex does not enforce the locked settings. |
 
 An invalid value fails the updater's run (nothing is committed; the run's log names the value); an
