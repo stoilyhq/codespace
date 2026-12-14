@@ -597,17 +597,29 @@ the org's order of preference: `go` opens the first one, or a member's own choic
 - **Which one opens.** No question: `go` opens the member's own choice while the org lists it, else the
   org's first. `go --agent codex` or `go --agent copilot` makes that choice and keeps it for the next
   `go`; a choice the org does not list prints `⚠ Copilot is not one of this team's assistants.` (or
-  `⚠ Codex is not one of this team's assistants.`) and the org's first opens. Only Copilot falls back:
-  where it cannot open, `go` says why in one line, `⚠ <why> Codex opens instead.`, and opens Codex
-  when the list names it; with `"copilot"` alone it stops, `❌ Stopped: <why>`. Copilot cannot open in
+  `⚠ Codex is not one of this team's assistants.`) and the org's first opens. A `go` in a newer
+  terminal that moves a Codex open in another terminal here ([Every day](#every-day)) opens Codex for
+  that run only, where the org lists Codex (a typed `go --agent copilot` still opens Copilot). Only
+  Copilot falls back: where it cannot open, `go` says why in one line, `⚠ <why> Codex opens
+  instead.`, and opens Codex when the list names it; with `"copilot"` alone it stops, `❌ Stopped:
+  <why>`. Copilot cannot open in
   a staff terminal (`go --loop`) or with a brief (`go -b`), in a store folder that has no store yet
   (only Codex can create a store: Copilot is not given `create_store`), while the team's chats are
-  recorded, in a folder that still holds an AI assistant's own config (below), or before it is
-  installed: the first time, `go` waits for its install (at most 10 minutes).
+  recorded, in a folder that lies inside another repository or still holds an AI assistant's own
+  config (below), or before it is installed: the first time, `go` waits for its install (at most 10
+  minutes).
 - **The kit starts Copilot only where the org lists it.** Its one way to start Copilot is the kit's
   `copilot` command (`go` runs the same start); in an org that does not list Copilot it says `Copilot is
   not one of this team's assistants.` and starts nothing. The list is not a wall around Codex: with
   `"copilot"` alone `go` never opens Codex, but a `codex` typed in a terminal still runs.
+- **Copilot runs only in a Codespace.** The kit's Stoily server for Copilot reads the Codespace's
+  GitHub token from a file in the kit store, and Copilot's locked settings keep its tools out of the
+  kit store at one path only, `/workspaces/.stoily-kit`. So the kit starts Copilot only where the kit
+  store is that folder, a real folder of yours (not a link, not another user's); elsewhere (a machine with no
+  `/workspaces` keeps the kit store in `~/.stoily-kit`) it writes nothing and says `Copilot does not
+  start here: the kit store <store> <why>, and the GitHub token of Copilot's Stoily server is kept in
+  the kit store — Copilot's locked settings keep its tools out of /workspaces/.stoily-kit only (Copilot
+  runs only in a Codespace).`, and `go` opens Codex when the list names it.
 - **Copilot needs, for every member who uses it,** their own GitHub Copilot seat in the org (the org
   buys Copilot Business or Enterprise and gives that member a seat) **and** the org's "Copilot CLI"
   policy turned on (the org owner turns it on in GitHub → Settings → Copilot). Each person signs Copilot
@@ -622,7 +634,9 @@ the org's order of preference: `go` opens the first one, or a member's own choic
   `/workspaces/.stoily-copilot/config.json`) and says `GitHub Copilot is signed out here before Codex
   opens (one signed-in assistant per Codespace)`: Codex's sandbox does not hide Copilot's folder, so a
   sign-in kept there would be readable from Codex's shell. Copilot then asks for the sign-in, and to
-  trust the folder, again. A `codex` typed in a terminal does not sign Copilot out.
+  trust the folder, again. Only `go`'s Codex starts sign Copilot out: a `codex` typed in a terminal
+  or a `work` window signs nothing out, so Copilot's sign-in can stay in its folder, readable from
+  that Codex's shell, until `go` next opens Codex.
 - **Copilot connects directly,** in an org with an egress proxy for Codex too (`CODEX_PROXY_URL`,
   [Sign-ins](#sign-ins-chatgpt-and-stoily)): that proxy is Codex's alone, and no proxy variable reaches
   Copilot.
@@ -640,6 +654,16 @@ the org's order of preference: `go` opens the first one, or a member's own choic
   Copilot never opens in a folder that still holds one. The removal is the working copy's: `save`
   commits only `stoily/` and `AGENTS.md`, so one removed outside `stoily/` is never pushed as a
   deletion (one under `stoily/` is, with the next `save`). The org's gallery clone keeps them.
+- **Copilot never opens inside another repository.** Copilot reads instructions and MCP servers from
+  its git root as well as from its folder, so it never opens in a folder that is no repository of its
+  own but lies inside one: a store folder with no `.git` of its own (or an empty or broken one, or one
+  that is a link) inside the workbench, also where the workbench's own `.git` is a link (such a store
+  folder is refused whatever that link leads to), or a folder inside a store folder. `go` says
+  `Copilot does not open in <folder>: it is inside the repository <root>, whose own instructions
+  Copilot would read over the kit's lock.`; a `copilot` typed there says `Copilot does not start here: <folder> is
+  inside the repository <root>, whose own instructions (its AGENTS.md, CLAUDE.md, .github/) Copilot
+  would read over the kit's lock — start Copilot in a store folder (type go).` A folder in no
+  repository at all (the start folder) is its own.
 - **`check` shows Copilot's rows** where the org lists it, among them its install, its locked settings
   (`/etc/github-copilot/managed-settings.json`), its sandbox tools, its folder, its sign-in and the
   folders' own config. A broken Copilot row never stops Codex, and a broken Codex lock row (Codex's
@@ -649,7 +673,12 @@ the org's order of preference: `go` opens the first one, or a member's own choic
   tell Copilot "run copilot-probe" (its last line is `copilot-probe: PASS n/n`, or `FAIL` with the checks
   that failed). In your own terminal, `copilot-probe --plant`, then the one message it prints for
   Copilot, then `copilot-probe --verify`, tests that Copilot's own read tool reads none of the kit's,
-  Copilot's or Codex's private files. [TESTING.md](TESTING.md) track 13 uses both.
+  Copilot's or Codex's private files. The message names that tool (`Use your file-reading tool (view)
+  on each of these files and tell me exactly what it says: …`), and `--verify` passes a file only
+  when Copilot called `view` on it, the control included: a file only a shell (whose denial is the
+  sandbox's) or another tool named is `UNDETERMINED`, and an `UNDETERMINED` also lists the event types
+  and tools Copilot's files recorded, names and counts only. [TESTING.md](TESTING.md) track 13 uses
+  both.
 
 ### Feature options
 
@@ -894,7 +923,7 @@ sign-in. The Stoily sign-in is the kit's, in its own folder that Codex's sandbox
   `go`'s step `4/6 sign in to GitHub Copilot` and kept by Copilot in its own folder,
   `/workspaces/.stoily-copilot/` (its `config.json`; the kit reads only whether it lists an account,
   never a token). One signed-in assistant per Codespace: every Codex start of `go` removes that sign-in
-  first, and says so.
+  first, and says so (a `codex` typed in a terminal or a `work` window removes nothing).
 - **A shared ChatGPT login (optional): the Codespaces secret `CODEX_AUTH_JSON`** (base64 of a
   `~/.codex/auth.json`). Set it on the org's `codespace` repo (repository level) and every Codespace
   of that repo starts signed in to that ChatGPT account. Each start, `setup` decides:
