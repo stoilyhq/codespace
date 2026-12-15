@@ -43,8 +43,9 @@
 // agents (which AI assistants the org's Codespaces offer, in the order the kit tries them) is validated the
 // same way and NEVER written either (a template's own agents is dropped): the kit reads it from
 // <org>/codespace's .devcontainer/stoily.json on GitHub at run time, so a render with it is byte-identical
-// to one without. "" or absent = Codex only. The canonical table (the kit's internal/orgagents accepts and
-// refuses exactly these strings; test/run's "agents table" block holds the same lists):
+// to one without. "" or absent = auto (kit 3.45.0: Codex and Copilot, by sign-in; a kit before 3.45.0:
+// Codex only). The canonical table (the kit's internal/orgagents accepts and refuses exactly these strings;
+// test/run's "agents table" block holds the same lists):
 //   accepted: "" "codex" "copilot" "codex,copilot" "copilot,codex"
 //   refused:  any other string (a name twice, another name, a space, another case, another separator,
 //             a third item) and any non-string
