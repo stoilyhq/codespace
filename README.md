@@ -718,14 +718,19 @@ comes first (below).
   `????` and the run is UNDETERMINED, exit 3.
   [TESTING.md](TESTING.md) track 13 uses `copilot-probe` in Copilot, then `--plant` and `--verify`.
 
-**`optin` and `runtime`.** `optin` names assistants the org opts into beyond `agents`: lowercase names
-(`a`–`z`, `0`–`9`, `-`), comma-separated, each at most once; `""` or no key = none. It only adds to
-`agents`, which keeps exactly its five values above; a kit that does not read `optin` ignores it, so
-there `agents` alone decides. `runtime` is a JSON object kept for later run-time settings. The updater
-checks only their shape (a bad `optin`, or a `runtime` that is not an object, fails its run like a bad
-`agents`) and never writes either into `devcontainer.json`, so setting them changes no render and needs
-no Rebuild. Set them only once your copy's `.github/stoily-render.js` accepts them (an older copy refuses
-the key and the updater's run goes red).
+#### `optin` and `runtime`
+
+`optin` names assistants the org opts into beyond `agents`: up to 16 lowercase names (`a`–`z`, `0`–`9`
+and a `-` inside a name, never first or last; at most 32 characters each), comma-separated, each at most
+once; `""` or no key = none. Never `codex` or `copilot`: those go in `agents`, which keeps exactly its
+five values above. `optin` only adds to `agents`; a kit that does not read `optin` ignores it, so there
+`agents` alone decides. An assistant you opt into may run with weaker isolation than Codex, and whoever
+can push to `<org>/codespace` controls this list: read "What the lock does NOT do". `runtime` is a JSON
+object of at most 4096 bytes kept for later run-time settings. The updater checks only their shape (a
+bad `optin`, or a `runtime` that is not such an object, fails its run like a bad `agents`) and never
+writes either into `devcontainer.json`, so setting them changes no render and needs no Rebuild. Set them
+only once your copy's `.github/stoily-render.js` accepts them (an older copy refuses the key and the
+updater's run goes red).
 
 ### Feature options
 
@@ -758,8 +763,8 @@ options in `devcontainer.json` (never edit that file: the next render replaces i
 | `repoService` | `""` | The https address of the org's repo service ([The org's repo service](#the-orgs-repo-service-kit-322)), which makes a new store's private repo. **Not a Feature option:** the updater checks it and never writes it into `devcontainer.json`; the kit (3.22 or later) reads it from `<org>/codespace`'s `stoily.json` on GitHub when a store needs its repo, so a change needs no Rebuild. Empty = no service (Stoily makes the repo until it switches that off; then the store is kept in this Codespace). Only `https://<host>[:<port>][/<path>]`: no user or password, no query, no fragment, no space, `'` or control character, and a `%` only as a `%XX` escape (the kit's own check refuses the same). Needs this repo's current `.github/stoily-render.js` in your copy (an older one refuses the key and the updater's run goes red). Whoever can push to `<org>/codespace` controls where the Codespace's GitHub token is sent: read "What the lock does NOT do". |
 | `addonRepo` | `""` | The org add-on ([Org add-on](#org-add-on-addonrepo)): `owner/name` or `owner/name@ref` (a branch or tag) of a small repo whose `rules.md` and skills the kit ADDS to Codex's rules, inside the kit's frame (the Stoily rules win). **Not a Feature option:** the updater checks it and never writes it into `devcontainer.json`, and it adds no Codespaces grant; the kit reads it from `<org>/codespace`'s `stoily.json` on GitHub at every setup, so a change needs no Rebuild. Empty = no add-on. Name a repo of the same owner as `<org>/codespace` (a private repo of another account is skipped with one ℹ line). Needs this repo's current `.github/stoily-render.js` in your copy (an older one refuses the key and the updater's run goes red). Whoever can push to `<org>/codespace` or to the add-on repo writes text every Codex of the org reads: read "What the lock does NOT do". |
 | `agents` | `""` | The org's AI assistants ([The org's AI assistants](#the-orgs-ai-assistants-agents)), in the org's order of preference (`go` opens a member's own `go --agent` choice while the org lists it, else by sign-in, else the first): `""` (the default: since kit 3.45.0 both, by sign-in), `"codex"`, `"copilot"`, `"codex,copilot"` or `"copilot,codex"`; nothing else is accepted. **Not a Feature option:** the updater checks it and never writes it into `devcontainer.json`; the kit reads it from `<org>/codespace`'s `stoily.json` on GitHub at every setup, so a change needs no Rebuild (a kit that does not know it runs Codex only). Copilot needs a Copilot plan or seat on each member's own GitHub account and the org's "Copilot CLI" policy on, and connects directly (no egress proxy). Needs this repo's current `.github/stoily-render.js` in your copy (an older one refuses the key and the updater's run goes red). |
-| `optin` | `""` | Assistants the org opts into beyond `agents` ([`optin` and `runtime`](#the-orgs-ai-assistants-agents)): lowercase names, comma-separated, each at most once. **Not a Feature option:** the updater checks its shape only and never writes it into `devcontainer.json`; a kit that does not read it ignores it. Needs this repo's current `.github/stoily-render.js` in your copy (an older one refuses the key and the updater's run goes red). |
-| `runtime` | none | A JSON object for later run-time settings: the updater checks only that it is an object and never writes it into `devcontainer.json`. Needs this repo's current `.github/stoily-render.js` in your copy (an older one refuses the key and the updater's run goes red). |
+| `optin` | `""` | Assistants the org opts into beyond `agents` ([`optin` and `runtime`](#optin-and-runtime)): up to 16 lowercase names (`a`–`z`, `0`–`9`, an inner `-`; at most 32 characters each), comma-separated, each at most once, never `codex` or `copilot` (those go in `agents`). **Not a Feature option:** the updater checks its shape only and never writes it into `devcontainer.json`; a kit that does not read it ignores it. An opted-in assistant may run with weaker isolation than Codex. Needs this repo's current `.github/stoily-render.js` in your copy (an older one refuses the key and the updater's run goes red). Whoever can push to `<org>/codespace` controls which assistants the org's Codespaces run: read "What the lock does NOT do". |
+| `runtime` | none | A JSON object of at most 4096 bytes for later run-time settings ([`optin` and `runtime`](#optin-and-runtime)): the updater checks only that it is such an object and never writes it into `devcontainer.json`. Needs this repo's current `.github/stoily-render.js` in your copy (an older one refuses the key and the updater's run goes red). |
 | `codexVersion` | the kit's tested Codex | The `@openai/codex` npm version installed into the image (the Feature's option; not in `stoily.json`). The default is the version this kit release was tested with: a kit bot moves it to a newer stable Codex once a week (when one has been out 72 hours and passed the kit's tests) and releases a kit patch, so a Codespace gets it on create or Full Rebuild, and a kit 3.18+ Codespace at its next start (Updates and versions). `latest` takes the newest. A version below `0.167.0` fails the build: an older Codex does not enforce the locked settings. |
 
 An invalid value fails the updater's run (nothing is committed; the run's log names the value); an

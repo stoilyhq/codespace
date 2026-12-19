@@ -301,40 +301,49 @@ has "a bad agents says what is allowed" "$(printf '{"org":"%s","agents":"codex,c
 has "a non-string agents says it must be a string" "$(printf '{"org":"%s","agents":["codex"]}\n' "$ORG" > "$RD/bad.json"; render "$tpl" "$RD/bad.json" "$RD/bad-out.json")" '"agents" must be a string'
 has "an unknown key names agents, optin and runtime among the allowed keys" "$(printf '{"org":"%s","agent":"codex"}\n' "$ORG" > "$RD/bad.json"; render "$tpl" "$RD/bad.json" "$RD/bad-out.json")" 'unknown key "agent" (allowed: org, owner, maxHours, clientPrefix, galleryRepo, auto, record, recordDays, repoService, addonRepo, agents, optin, runtime)'
 # optin (assistants the org opts into BEYOND agents; the agents table above is untouched): validated by its SHAPE
-# only — lowercase names [a-z0-9-]+, comma-separated, none twice — and NEVER written into devcontainer.json (the kit
-# reads it from <org>/codespace's stoily.json at run time; a kit that does not read the key ignores it): a render
-# with it is byte-identical to one without. The names are made up: the renderer knows none of them.
+# only — at most 16 names, comma-separated, none twice, each [a-z0-9] with an inner - and at most 32 characters, never
+# codex or copilot (those belong in agents) — and NEVER written into devcontainer.json (the kit reads it from
+# <org>/codespace's stoily.json at run time; a kit that does not read the key ignores it): a render with it is
+# byte-identical to one without. The names are made up: the renderer knows none of them.
 opv() { printf '{"org":"%s","owner":"boss","maxHours":"6","clientPrefix":"client-","galleryRepo":"designs"%s,"optin":%s}\n' "$ORG" "${3:-}" "$1" > "$RD/op-$2.json"; render "$tpl" "$RD/op-$2.json" "$RD/op-$2-out.json" >/dev/null; echo $?; }
-is "optin \"\", one name, digits and -, three names, codex/copilot among them → each renders (exit 0)" "$(opv '""' empty) $(opv '"alpha"' one) $(opv '"beta-2"' dash) $(opv '"alpha,beta-2,9z"' three) $(opv '"codex,copilot,alpha"' known)" "0 0 0 0 0"
-for c in empty one dash three known; do
+N32="$(printf '%032d' 0 | tr 0 a)" N33="$(printf '%033d' 0 | tr 0 a)"
+L16="$(seq -s, 1 16 | sed -E 's/([0-9]+)/n\1/g')" L17="$(seq -s, 1 17 | sed -E 's/([0-9]+)/n\1/g')"
+is "optin \"\", one name, an inner -, three names, a 32-character name, 16 names → each renders (exit 0)" "$(opv '""' empty) $(opv '"alpha"' one) $(opv '"beta-2"' dash) $(opv '"alpha,beta-2,9z"' three) $(opv "\"$N32\"" n32) $(opv "\"$L16\"" l16)" "0 0 0 0 0 0"
+for c in empty one dash three n32 l16; do
   is "…optin $c → byte-identical to the render without it" "$(cmp -s "$RD/auto-none-out.json" "$RD/op-$c-out.json" && echo same)" same
 done
 is "…no optin anywhere in any render" "$(cat "$RD"/op-*-out.json | grep -c '"optin"')" 0
 is "optin with agents, addonRepo, repoService, record on + auto off → byte-identical to the same render without it" "$(opv '"alpha,beta"' all ',"auto":"off","record":"on","recordDays":"7","repoService":"https://repos.example.com/x","addonRepo":"someone/addon@v1","agents":"copilot,codex"') $(cmp -s "$RD/ag-all-out.json" "$RD/op-all-out.json" && echo same)" "0 same"
 cp "$RD/out.json" "$RD/keep.json"
-for bad in '"alpha,alpha"' '"alpha,beta,alpha"' '"codex,codex"' '"Alpha"' '"ALPHA"' '"alpha,Beta"' '"alpha beta"' '"alpha, beta"' '"alpha ,beta"' '" alpha"' '"alpha "' '" "' '","' '",alpha"' '"alpha,"' '"alpha,,beta"' '"alpha;beta"' '"alpha|beta"' '"alpha/beta"' '"alpha_beta"' '"alpha.beta"' '"alpha\n"' '"alpha\t"' '"alpha\u0000"' '"alph\u00e1"' '7' 'true' 'false' 'null' '[]' '["alpha"]' '{}' '{"alpha":true}'; do
+for bad in '"alpha,alpha"' '"alpha,beta,alpha"' '"-"' '"--"' '"-rf"' '"z-"' '"-alpha"' '"alpha-"' '"alpha,-x"' '"x-,alpha"' "\"$N33\"" "\"alpha,$N33\"" "\"$L17\"" '"codex"' '"copilot"' '"alpha,codex"' '"copilot,alpha"' '"codex,copilot"' '"codex,codex"' '"Alpha"' '"ALPHA"' '"alpha,Beta"' '"alpha beta"' '"alpha, beta"' '"alpha ,beta"' '" alpha"' '"alpha "' '" "' '","' '",alpha"' '"alpha,"' '"alpha,,beta"' '"alpha;beta"' '"alpha|beta"' '"alpha/beta"' '"alpha_beta"' '"alpha.beta"' '"alpha\n"' '"alpha\t"' '"alpha\u0000"' '"alph\u00e1"' '7' 'true' 'false' 'null' '[]' '["alpha"]' '{}' '{"alpha":true}'; do
   printf '{"org":"%s","optin":%s}\n' "$ORG" "$bad" > "$RD/bad.json"
   out="$(render "$tpl" "$RD/bad.json" "$RD/out.json")"; rc=$?
-  if [ "$rc" = 1 ] && cmp -s "$RD/out.json" "$RD/keep.json"; then ok "optin $bad → refused, nothing written"
-  else no "optin $bad → rc $rc (want 1), output $(cmp -s "$RD/out.json" "$RD/keep.json" && echo kept || echo CHANGED): $out"; fi
+  if [ "$rc" = 1 ] && cmp -s "$RD/out.json" "$RD/keep.json"; then ok "optin ${bad:0:60} → refused, nothing written"
+  else no "optin ${bad:0:60} → rc $rc (want 1), output $(cmp -s "$RD/out.json" "$RD/keep.json" && echo kept || echo CHANGED): $out"; fi
   cp "$RD/keep.json" "$RD/out.json"
 done
-has "a bad optin says what is allowed" "$(printf '{"org":"%s","optin":"alpha,alpha"}\n' "$ORG" > "$RD/bad.json"; render "$tpl" "$RD/bad.json" "$RD/bad-out.json")" '"optin" = "alpha,alpha" is not empty or lowercase names (a-z, 0-9, -), comma-separated, none twice'
+has "a bad optin says what is allowed" "$(printf '{"org":"%s","optin":"-rf"}\n' "$ORG" > "$RD/bad.json"; render "$tpl" "$RD/bad.json" "$RD/bad-out.json")" '"optin" = "-rf" is not empty or up to 16 lowercase names (a-z, 0-9 and an inner -, at most 32 characters each), comma-separated, none twice'
+has "…17 names say the same" "$(printf '{"org":"%s","optin":"%s"}\n' "$ORG" "$L17" > "$RD/bad.json"; render "$tpl" "$RD/bad.json" "$RD/bad-out.json")" "\"optin\" = \"$L17\" is not empty or up to 16 lowercase names"
+has "an optin naming codex says it belongs in agents" "$(printf '{"org":"%s","optin":"alpha,codex"}\n' "$ORG" > "$RD/bad.json"; render "$tpl" "$RD/bad.json" "$RD/bad-out.json")" '"optin" = "alpha,codex" names codex: Codex and Copilot belong in "agents", never in "optin"'
+has "…naming both says both" "$(printf '{"org":"%s","optin":"copilot,codex"}\n' "$ORG" > "$RD/bad.json"; render "$tpl" "$RD/bad.json" "$RD/bad-out.json")" '"optin" = "copilot,codex" names copilot and codex: Codex and Copilot belong in "agents", never in "optin"'
 has "a non-string optin says it must be a string" "$(printf '{"org":"%s","optin":["alpha"]}\n' "$ORG" > "$RD/bad.json"; render "$tpl" "$RD/bad.json" "$RD/bad-out.json")" '"optin" must be a string'
 # A property over 60 generated optin values (a fixed seed: the same values every run, mutations of accepted ones,
 # one of them repeating a name already there): each is refused with nothing written or renders byte-identical to
 # the render without it — never a third outcome — and the renderer agrees with the rule written out a second way (a
-# character set and a Set, not one regex). want: 1 = accepted, 0 = refused, 2 = refused ONLY for a name twice.
+# character set, edges and a Set, not one regex). want: 1 = accepted, 0 = refused, 2 = refused ONLY for a name
+# twice, 3 = refused ONLY for a name that starts or ends with -.
 node -e '
-let s = 5390; const rnd = (n) => { s = (s * 1103515245 + 12345) % 2147483648; return (s >>> 16) % n; };
-const base = ["alpha", "alpha,beta-2", "codex,copilot,x9", "a,b,c", "z-", ""];
+let s = 4763; const rnd = (n) => { s = (s * 1103515245 + 12345) % 2147483648; return (s >>> 16) % n; };
+const base = ["alpha", "alpha,beta-2", "gamma,x9", "a,b,c", "z-9", ""];
 const bits = [",", "-", "a", "b", "Z", "9", " ", "_", ".", ",,", "alpha", "\u00e9"];
 const NAME = "abcdefghijklmnopqrstuvwxyz0123456789-";
 const want = (k) => {
   if (k === "") return 1;
   const names = k.split(",");
-  if (names.some((n) => n.length < 1 || ![...n].every((c) => NAME.includes(c)))) return 0;
-  return new Set(names).size === names.length ? 1 : 2;
+  if (names.length > 16 || names.some((n) => n.length < 1 || n.length > 32 || ![...n].every((c) => NAME.includes(c)))) return 0;
+  if (names.some((n) => n === "codex" || n === "copilot")) return 0;
+  const edge = names.some((n) => n[0] === "-" || n[n.length - 1] === "-"), twice = new Set(names).size !== names.length;
+  return edge && !twice ? 3 : twice && !edge ? 2 : edge || twice ? 0 : 1;
 };
 for (let i = 0; i < 60; i++) {
   let k = base[rnd(base.length)];
@@ -345,19 +354,21 @@ for (let i = 0; i < 60; i++) {
   }
   console.log(JSON.stringify(k) + "\t" + want(k));
 }' > "$RD/op-gen.txt"
-np=0 nr=0 nd=0 na=0 bad=""
+np=0 nr=0 nd=0 ne=0 na=0 bad=""
 while IFS=$'\t' read -r k w; do
   np=$((np + 1))
   printf '{"org":"%s","owner":"boss","maxHours":"6","clientPrefix":"client-","galleryRepo":"designs","optin":%s}\n' "$ORG" "$k" > "$RD/op-p.json"
   printf 'not written\n' > "$RD/op-p-out.json"
   render "$tpl" "$RD/op-p.json" "$RD/op-p-out.json" >/dev/null; rc=$?
-  if [ "$rc" = 1 ] && [ "$w" != 1 ] && [ "$(cat "$RD/op-p-out.json")" = "not written" ]; then nr=$((nr + 1)); [ "$w" = 2 ] && nd=$((nd + 1))
+  if [ "$rc" = 1 ] && [ "$w" != 1 ] && [ "$(cat "$RD/op-p-out.json")" = "not written" ]; then
+    nr=$((nr + 1)); case "$w" in 2) nd=$((nd + 1)) ;; 3) ne=$((ne + 1)) ;; esac
   elif [ "$rc" = 0 ] && [ "$w" = 1 ] && cmp -s "$RD/op-p-out.json" "$RD/auto-none-out.json"; then na=$((na + 1))
   else bad="$bad $k(rc $rc, want $w)"; fi
 done < "$RD/op-gen.txt"
-is "…60 generated optin values: each refused (nothing written) or byte-identical, as the rule says; accepted, refused and name-twice all seen" "$np$bad $([ "$nr" -gt 0 ] && [ "$na" -gt 0 ] && [ "$nd" -gt 0 ] && echo all)" "60 all"
-# runtime (later run-time settings): passed through — it must be a JSON object, its content is never checked — and
-# NEVER written into devcontainer.json: a render with it is byte-identical to one without.
+is "…60 generated optin values: each refused (nothing written) or byte-identical, as the rule says; accepted, refused, name-twice and edge-dash all seen" "$np$bad $([ "$nr" -gt 0 ] && [ "$na" -gt 0 ] && [ "$nd" -gt 0 ] && [ "$ne" -gt 0 ] && echo all)" "60 all"
+# runtime (later run-time settings): passed through — it must be a JSON object of at most 4096 bytes as compact JSON,
+# its content is never checked — and NEVER written into devcontainer.json: a render with it is byte-identical to one
+# without.
 rtv() { printf '{"org":"%s","owner":"boss","maxHours":"6","clientPrefix":"client-","galleryRepo":"designs"%s,"runtime":%s}\n' "$ORG" "${3:-}" "$1" > "$RD/rt-$2.json"; render "$tpl" "$RD/rt-$2.json" "$RD/rt-$2-out.json" >/dev/null; echo $?; }
 is "runtime {}, a flat object, a nested object → each renders (exit 0)" "$(rtv '{}' empty) $(rtv '{"alpha":"on","n":1}' flat) $(rtv '{"deep":{"list":[1,{"z":null}]},"on":true}' nested)" "0 0 0"
 for c in empty flat nested; do
@@ -376,6 +387,18 @@ for bad in '""' '"on"' '"{}"' '7' 'true' 'false' 'null' '[]' '[{}]' '["alpha"]';
   cp "$RD/keep.json" "$RD/out.json"
 done
 has "a runtime that is not an object says so" "$(printf '{"org":"%s","runtime":[]}\n' "$ORG" > "$RD/bad.json"; render "$tpl" "$RD/bad.json" "$RD/bad-out.json")" '"runtime" must be a JSON object'
+# the cap counts BYTES of the compact JSON: {"a":"<4088 x>"} is 4096 (at the cap), one x more is 4097, and 4087 x plus
+# one é is 4096 characters but 4097 bytes.
+X4088="$(printf '%04088d' 0 | tr 0 x)"
+is "runtime of exactly 4096 bytes as JSON → renders, byte-identical to the render without it" "$(rtv "{\"a\":\"$X4088\"}" cap) $(cmp -s "$RD/auto-none-out.json" "$RD/rt-cap-out.json" && echo same)" "0 same"
+for over in "{\"a\":\"${X4088}x\"}" "{\"a\":\"${X4088:1}é\"}"; do
+  printf '{"org":"%s","runtime":%s}\n' "$ORG" "$over" > "$RD/bad.json"
+  out="$(render "$tpl" "$RD/bad.json" "$RD/out.json")"; rc=$?
+  if [ "$rc" = 1 ] && cmp -s "$RD/out.json" "$RD/keep.json"; then ok "runtime of 4097 bytes ($(printf '%s' "$over" | tail -c 4)) → refused, nothing written"
+  else no "runtime of 4097 bytes → rc $rc (want 1), output $(cmp -s "$RD/out.json" "$RD/keep.json" && echo kept || echo CHANGED): ${out:0:200}"; fi
+  cp "$RD/keep.json" "$RD/out.json"
+done
+has "…and says its size and the cap" "$(printf '{"org":"%s","runtime":{"a":"%sx"}}\n' "$ORG" "$X4088" > "$RD/bad.json"; render "$tpl" "$RD/bad.json" "$RD/bad-out.json")" '"runtime" is 4097 bytes as JSON (at most 4096)'
 printf '{"name":"x","features":{"ghcr.io/devcontainers/features/node:1":{}}}\n' > "$RD/nofeat.json"
 for k in 'ghcr.io/stoilyhq/codespace/stoily@sha256:0123' 'ghcr.io/stoilyhq/codespace/stoily'; do
   printf '{"features":{"ghcr.io/stoilyhq/codespace/stoily:2":{},"%s":{}}}\n' "$k" > "$RD/two.json"; printf '{"features":{"%s":{}}}\n' "$k" > "$RD/one.json"

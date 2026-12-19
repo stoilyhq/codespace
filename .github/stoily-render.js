@@ -50,12 +50,13 @@
 //   refused:  any other string (a name twice, another name, a space, another case, another separator,
 //             a third item) and any non-string
 // optin (assistants the org opts into BEYOND agents; agents and its table above stay exactly as they are) is
-// validated by its SHAPE only and NEVER written either (a template's own optin is dropped): lowercase names
-// [a-z0-9-]+, comma-separated, none twice; "" or absent = none. Which names a kit takes is the kit's call (a kit
-// that does not read the key ignores it: it reads stoily.json key by key), so a new assistant's name needs no
-// new renderer. runtime (later run-time settings) is passed through the same way: it must be a JSON object
-// (any content, never checked further) and is NEVER written (a template's own runtime is dropped). A render
-// with either key is byte-identical to one without.
+// validated by its SHAPE only and NEVER written either (a template's own optin is dropped): at most 16 names,
+// comma-separated, none twice, each [a-z0-9] with an inner "-" allowed (never first or last) and at most 32
+// characters; never codex or copilot (those belong in agents); "" or absent = none. Which names a kit takes is
+// the kit's call (a kit that does not read the key ignores it: it reads stoily.json key by key), so a new
+// assistant's name needs no new renderer. runtime (later run-time settings) is passed through the same way: it
+// must be a JSON object of at most 4096 bytes as compact JSON (its content never checked further) and is NEVER
+// written (a template's own runtime is dropped). A render with either key is byte-identical to one without.
 // Everything else comes from the template unchanged. A value that is not valid (the same rules as the
 // Feature's install-kit.sh), the placeholder YOUR-ORG, an unknown key or a template without exactly one
 // stoily Feature is refused: exit 1, nothing written. Same inputs → byte-identical output.
@@ -80,8 +81,13 @@ const RULES = {
   repoService: [/^$|^https:\/\/[A-Za-z0-9.-]+(:[0-9]{1,5})?(\/([^\s'?#@%\u0000-\u001f\u007f\u0085]|%[0-9A-Fa-f]{2})*)?$/, 'empty or an https://host[/path] address (no user, password, query or fragment)'],
   addonRepo: [/^$|^[A-Za-z0-9]([A-Za-z0-9-]{0,37}[A-Za-z0-9])?\/[A-Za-z0-9._-]{1,100}(@[A-Za-z0-9][A-Za-z0-9._\/-]{0,99})?$/, 'empty, owner/name or owner/name@ref (a branch or tag)'],
   agents: [/^$|^(codex|copilot)(,(codex|copilot))?$/, 'empty, "codex", "copilot", "codex,copilot" or "copilot,codex"'],
-  optin: [/^$|^[a-z0-9-]+(,[a-z0-9-]+)*$/, 'empty or lowercase names (a-z, 0-9, -), comma-separated, none twice'],
+  optin: [/^$|^[a-z0-9]([a-z0-9-]{0,30}[a-z0-9])?(,[a-z0-9]([a-z0-9-]{0,30}[a-z0-9])?)*$/, 'empty or up to 16 lowercase names (a-z, 0-9 and an inner -, at most 32 characters each), comma-separated, none twice'],
 };
+// optin: at most this many names; and the names that belong in agents, never in optin.
+const OPTIN_MAX = 16;
+const AGENT_NAMES = ['codex', 'copilot'];
+// runtime: at most this many bytes as compact JSON (JSON.stringify of the parsed object).
+const OBJECT_MAX_BYTES = 4096;
 const DEFAULTS = { owner: '', maxHours: '', clientPrefix: 'client-', galleryRepo: '', auto: '', record: '', recordDays: '', repoService: '', addonRepo: '', agents: '', optin: '' };
 // Options written only under a condition (below), never copied as they are.
 const CONDITIONAL = new Set(['auto', 'record', 'recordDays', 'repoService', 'addonRepo', 'agents', 'optin']);
@@ -123,10 +129,10 @@ function agentsOk(list) {
   return new Set(names).size === names.length;
 }
 
-// optin: what its regex cannot say — a name twice ("x,x", "x,y,x") is refused.
+// optin: what its regex cannot say — a name twice ("x,x", "x,y,x") and more than OPTIN_MAX names are refused.
 function optinOk(list) {
   const names = list === '' ? [] : list.split(',');
-  return new Set(names).size === names.length;
+  return names.length <= OPTIN_MAX && new Set(names).size === names.length;
 }
 
 function die(msg) { process.stderr.write(`stoily-render: ${msg}\n`); process.exit(1); }
@@ -198,7 +204,14 @@ function main(argv) {
     if (typeof v[k] !== 'string') die(`.devcontainer/stoily.json: "${k}" must be a string (${want})`);
     if (!re.test(v[k]) || (k === 'galleryRepo' && v[k].includes('..')) || (k === 'repoService' && !repoServiceOk(v[k])) || (k === 'addonRepo' && !addonRepoOk(v[k])) || (k === 'agents' && !agentsOk(v[k])) || (k === 'optin' && !optinOk(v[k]))) die(`.devcontainer/stoily.json: "${k}" = ${JSON.stringify(v[k])} is not ${want}`);
   }
-  for (const [k, want] of Object.entries(OBJECTS)) if (Object.hasOwn(cfg, k) && !isObj(cfg[k])) die(`.devcontainer/stoily.json: "${k}" must be ${want}`);
+  const inAgents = v.optin === '' ? [] : v.optin.split(',').filter((n) => AGENT_NAMES.includes(n));
+  if (inAgents.length > 0) die(`.devcontainer/stoily.json: "optin" = ${JSON.stringify(v.optin)} names ${inAgents.join(' and ')}: Codex and Copilot belong in "agents", never in "optin"`);
+  for (const [k, want] of Object.entries(OBJECTS)) {
+    if (!Object.hasOwn(cfg, k)) continue;
+    if (!isObj(cfg[k])) die(`.devcontainer/stoily.json: "${k}" must be ${want}`);
+    const bytes = Buffer.byteLength(JSON.stringify(cfg[k]), 'utf8');
+    if (bytes > OBJECT_MAX_BYTES) die(`.devcontainer/stoily.json: "${k}" is ${bytes} bytes as JSON (at most ${OBJECT_MAX_BYTES})`);
+  }
   if (v.org.toUpperCase() === 'YOUR-ORG') die('.devcontainer/stoily.json: "org" is still the placeholder YOUR-ORG — set it to your GitHub org');
 
   // ── the template: exactly one stoily Feature ──
