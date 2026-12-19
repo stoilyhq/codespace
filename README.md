@@ -269,7 +269,8 @@ The honest limits — this is a lock on Codex, not on the person at the keyboard
   `<org>/codespace` and on the add-on repo to people you trust, and name a tag (`@v1`), not a branch
   anyone can push to.
 - **An org owner decides which AI assistants run.** Anyone who can push to `<org>/codespace` can set
-  `agents` ([The org's AI assistants](#the-orgs-ai-assistants-agents)). The lock described in this README
+  `agents` ([The org's AI assistants](#the-orgs-ai-assistants-agents)) and `optin`
+  ([`optin` and `runtime`](#optin-and-runtime)); an opted-in assistant may run with weaker isolation than Codex. The lock described in this README
   is Codex's: GitHub Copilot, where the org lists it, runs under the kit's own settings for Copilot (its
   locked settings, root's `/etc/github-copilot/managed-settings.json`, its sandbox, and the kit's one way
   to start it), which do not match Codex's in every point. Copilot's own read, edit and web tools run
