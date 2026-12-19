@@ -308,8 +308,8 @@ has "an unknown key names agents, optin and runtime among the allowed keys" "$(p
 opv() { printf '{"org":"%s","owner":"boss","maxHours":"6","clientPrefix":"client-","galleryRepo":"designs"%s,"optin":%s}\n' "$ORG" "${3:-}" "$1" > "$RD/op-$2.json"; render "$tpl" "$RD/op-$2.json" "$RD/op-$2-out.json" >/dev/null; echo $?; }
 N32="$(printf '%032d' 0 | tr 0 a)" N33="$(printf '%033d' 0 | tr 0 a)"
 L16="$(seq -s, 1 16 | sed -E 's/([0-9]+)/n\1/g')" L17="$(seq -s, 1 17 | sed -E 's/([0-9]+)/n\1/g')"
-is "optin \"\", one name, an inner -, three names, a 32-character name, 16 names → each renders (exit 0)" "$(opv '""' empty) $(opv '"alpha"' one) $(opv '"beta-2"' dash) $(opv '"alpha,beta-2,9z"' three) $(opv "\"$N32\"" n32) $(opv "\"$L16\"" l16)" "0 0 0 0 0 0"
-for c in empty one dash three n32 l16; do
+is "optin \"\", one name, an inner -, three names, a 32-character name, 16 names, a 32-character name after a comma → each renders (exit 0)" "$(opv '""' empty) $(opv '"alpha"' one) $(opv '"beta-2"' dash) $(opv '"alpha,beta-2,9z"' three) $(opv "\"$N32\"" n32) $(opv "\"$L16\"" l16) $(opv "\"alpha,$N32\"" n32b)" "0 0 0 0 0 0 0"
+for c in empty one dash three n32 l16 n32b; do
   is "…optin $c → byte-identical to the render without it" "$(cmp -s "$RD/auto-none-out.json" "$RD/op-$c-out.json" && echo same)" same
 done
 is "…no optin anywhere in any render" "$(cat "$RD"/op-*-out.json | grep -c '"optin"')" 0
