@@ -299,7 +299,7 @@ for bad in "${AGENTS_BAD[@]}"; do
 done
 has "a bad agents says what is allowed" "$(printf '{"org":"%s","agents":"codex,codex"}\n' "$ORG" > "$RD/bad.json"; render "$tpl" "$RD/bad.json" "$RD/bad-out.json")" '"agents" = "codex,codex" is not empty, "codex", "copilot", "codex,copilot" or "copilot,codex"'
 has "a non-string agents says it must be a string" "$(printf '{"org":"%s","agents":["codex"]}\n' "$ORG" > "$RD/bad.json"; render "$tpl" "$RD/bad.json" "$RD/bad-out.json")" '"agents" must be a string'
-has "an unknown key names agents, optin and runtime among the allowed keys" "$(printf '{"org":"%s","agent":"codex"}\n' "$ORG" > "$RD/bad.json"; render "$tpl" "$RD/bad.json" "$RD/bad-out.json")" 'unknown key "agent" (allowed: org, owner, maxHours, clientPrefix, galleryRepo, auto, record, recordDays, repoService, addonRepo, agents, optin, runtime)'
+has "an unknown key names agents, optin, imageGeneration and runtime among the allowed keys" "$(printf '{"org":"%s","agent":"codex"}\n' "$ORG" > "$RD/bad.json"; render "$tpl" "$RD/bad.json" "$RD/bad-out.json")" 'unknown key "agent" (allowed: org, owner, maxHours, clientPrefix, galleryRepo, auto, record, recordDays, repoService, addonRepo, agents, optin, imageGeneration, runtime)'
 # optin (assistants the org opts into BEYOND agents; the agents table above is untouched): validated by its SHAPE
 # only — at most 16 names, comma-separated, none twice, each [a-z0-9] with an inner - and at most 32 characters, never
 # codex or copilot (those belong in agents) — and NEVER written into devcontainer.json (the kit reads it from
@@ -366,6 +366,29 @@ while IFS=$'\t' read -r k w; do
   else bad="$bad $k(rc $rc, want $w)"; fi
 done < "$RD/op-gen.txt"
 is "…60 generated optin values: each refused (nothing written) or byte-identical, as the rule says; accepted, refused, name-twice and edge-dash all seen" "$np$bad $([ "$nr" -gt 0 ] && [ "$na" -gt 0 ] && [ "$nd" -gt 0 ] && [ "$ne" -gt 0 ] && echo all)" "60 all"
+# imageGeneration (Codex's image tool for the org; default off): exactly "" and "on" — the kit (3.53.0 or later) accepts
+# the same two and treats any other value as off — and NEVER written into devcontainer.json (it is no Feature option:
+# the kit reads it from <org>/codespace's stoily.json at every setup, and a rendered change would roll a Rebuild across
+# the org): a render with it is byte-identical to one without. The starter carries no imageGeneration (off).
+igv() { printf '{"org":"%s","owner":"boss","maxHours":"6","clientPrefix":"client-","galleryRepo":"designs"%s,"imageGeneration":%s}\n' "$ORG" "${3:-}" "$1" > "$RD/ig-$2.json"; render "$tpl" "$RD/ig-$2.json" "$RD/ig-$2-out.json" >/dev/null; echo $?; }
+is "the starter's template and stoily.json carry no imageGeneration (off, the kit's default)" "$(cat "$tpl" "$REPO/.devcontainer/stoily.json" | grep -c imageGeneration)" 0
+is "imageGeneration \"\", \"on\" → each renders (exit 0)" "$(igv '""' empty) $(igv '"on"' on)" "0 0"
+for c in empty on; do
+  is "…imageGeneration $c → byte-identical to the render without it" "$(cmp -s "$RD/auto-none-out.json" "$RD/ig-$c-out.json" && echo same)" same
+done
+is "imageGeneration on with runtime, optin, agents, addonRepo, repoService, record on + auto off → byte-identical to the same render without it" "$(igv '"on"' all ',"auto":"off","record":"on","recordDays":"7","repoService":"https://repos.example.com/x","addonRepo":"someone/addon@v1","agents":"copilot,codex","optin":"alpha,beta","runtime":{"alpha":"on"}') $(cmp -s "$RD/ag-all-out.json" "$RD/ig-all-out.json" && echo same)" "0 same"
+printf '{"features":{"ghcr.io/stoilyhq/codespace/stoily:%s":{"imageGeneration":"on","codexVersion":"1"}}}\n' "$MAJOR" > "$RD/tpl-ig.json"
+is "a template that carries imageGeneration → dropped, with or without one in stoily.json (the template's other options kept)" "$(render "$RD/tpl-ig.json" "$RD/ig-on.json" "$RD/tpl-ig-out.json" >/dev/null; render "$RD/tpl-ig.json" "$RD/stoily.json" "$RD/tpl-ig-none-out.json" >/dev/null; rj "$RD/tpl-ig-out.json" "const f=j.features['$FK'];console.log(('imageGeneration' in f)+' '+f.codexVersion)") $(cmp -s "$RD/tpl-ig-out.json" "$RD/tpl-ig-none-out.json" && echo same)" "false 1 same"
+is "…no imageGeneration anywhere in any of the 5 renders" "$(ls "$RD"/ig-*-out.json "$RD"/tpl-ig-*out.json | wc -l | tr -d ' ') $(cat "$RD"/ig-*-out.json "$RD"/tpl-ig-*out.json | grep -c imageGeneration)" "5 0"
+cp "$RD/out.json" "$RD/keep.json"
+for bad in '"off"' '"ON"' '"On"' '"true"' '"yes"' '"1"' '" on"' '"on "' '"on\n"' '"onon"' '"on,on"' 'true' 'false' '1' '0' 'null' '[]' '["on"]' '{}' '{"on":true}'; do
+  printf '{"org":"%s","imageGeneration":%s}\n' "$ORG" "$bad" > "$RD/bad.json"
+  out="$(render "$tpl" "$RD/bad.json" "$RD/out.json")"; rc=$?
+  case "$bad" in '"'*) want="\"imageGeneration\" = $bad is not empty or \"on\"" ;; *) want='"imageGeneration" must be a string (empty or "on")' ;; esac
+  if [ "$rc" = 1 ] && cmp -s "$RD/out.json" "$RD/keep.json" && [[ "$out" == *"$want"* ]]; then ok "imageGeneration $bad → refused ($want), nothing written"
+  else no "imageGeneration $bad → rc $rc (want 1), output $(cmp -s "$RD/out.json" "$RD/keep.json" && echo kept || echo CHANGED), want [$want] in: $out"; fi
+  cp "$RD/keep.json" "$RD/out.json"
+done
 # runtime (later run-time settings): passed through — it must be a JSON object of at most 4096 bytes as compact JSON,
 # its content is never checked — and NEVER written into devcontainer.json: a render with it is byte-identical to one
 # without.

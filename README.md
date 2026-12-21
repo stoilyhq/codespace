@@ -94,9 +94,10 @@ Codex's own settings (`~/.codex/config.toml`) are only defaults a person could c
 matter are also pinned by **`/etc/codex/requirements.toml`**, a file owned by root that the kit's Codex
 reads on every start and runs under, whatever `~/.codex/config.toml`, a `-c` flag or `CODEX_HOME` says.
 Codex does not refuse another value: it runs with the allowed one instead and says so at start
-(`codex doctor` lists it as a startup warning). The kit installs it, the same for every org (no option changes it), and it holds
-exactly these 9 lines of settings (the file also has a few `#` comment lines and blank lines, 31 lines in all;
-`check` proves it is byte-equal to the kit's own copy):
+(`codex doctor` lists it as a startup warning). The kit installs it, the same for every org (one option
+changes it: [`imageGeneration`](#imagegeneration), kit 3.53.0, turns the image tool on), and by default it
+holds exactly these 9 lines of settings (the file also has a few `#` comment lines and blank lines, 31
+lines in all; `check` proves it is byte-equal to the kit's own copy):
 
 ```toml
 allowed_approval_policies = ["on-request"]
@@ -117,8 +118,9 @@ GitHub token `go` publishes for the kit's programs), Codex's ChatGPT sign-in fil
 (`/workspaces/.stoily-codex/auth.json`; `~/.codex` is a link to `/workspaces/.stoily-codex`), the four
 Codespaces secrets files in `/workspaces/.codespaces/shared` (kit 3.26, stoilyhq/stoily#4850) or GitHub
 Copilot's whole folder, `/workspaces/.stoily-copilot`, which holds Copilot's sign-in (kit 3.46.0), and (kit
-3.25.0, stoilyhq/stoily#4763) it has no image generation tool, whatever a ChatGPT plan offers (the kit's
-`~/.codex/config.toml` also turns Codex's bundled `imagegen` skill off). Its ChatGPT entry hides the
+3.25.0, stoilyhq/stoily#4763) it has no image generation tool, whatever a ChatGPT plan offers, unless the
+org turns it on ([`imageGeneration`](#imagegeneration), kit 3.53.0) (the kit's `~/.codex/config.toml`
+also turns Codex's bundled `imagegen` skill off). Its ChatGPT entry hides the
 sign-in file only from the commands Codex runs; Codex itself still reads it, so sign in to ChatGPT as
 before.
 
@@ -734,6 +736,28 @@ writes either into `devcontainer.json`, so setting them changes no render and ne
 only once your copy's `.github/stoily-render.js` accepts them (an older copy refuses the key and the
 updater's run goes red).
 
+#### `imageGeneration`
+
+`imageGeneration` turns on Codex's image generation tool for every Codespace of the org. It is **off by
+default**: with no key, or `""`, Codex has no image tool, whatever a ChatGPT plan offers ([The locked
+settings](#the-locked-settings-etccodexrequirementstoml)); `"on"` turns it on.
+
+- **Exactly two values.** `""` (or no key) = off, `"on"` = on. Any other value (`"off"`, `"ON"`, `"yes"`,
+  a space, a value that is not a string) fails the updater's run (nothing is committed; the run's log
+  names the value), and a kit that reads one anyway keeps the tool OFF.
+- **Not a Feature option.** The updater checks it and never writes it into `devcontainer.json`; the kit
+  reads it from `<org>/codespace`'s `stoily.json` on GitHub at every setup, so a change needs no Rebuild
+  and takes effect at the next Codex start. It needs kit 3.53.0 or later: an older kit ignores the key,
+  so the tool stays off there ([Updates and versions](#updates-and-versions) says how a new kit reaches a
+  Codespace). Needs this repo's current `.github/stoily-render.js` in your copy (an older one refuses the
+  key and the updater's run goes red).
+- **It turns on the tool only.** Nothing tells Codex when to use it: say in your org add-on's
+  `rules.md` ([Org add-on](#org-add-on-addonrepo)) when a generated image is right for a store, and when
+  it is not.
+- **Undo:** remove the key (or set it to `""`) and commit; the tool is off again at the next Codex start.
+
+The measurements are [TESTING.md](TESTING.md) track 14.
+
 ### Feature options
 
 They live in your **`.devcontainer/stoily.json`**; the updater copies them into the Feature's
@@ -766,6 +790,7 @@ options in `devcontainer.json` (never edit that file: the next render replaces i
 | `addonRepo` | `""` | The org add-on ([Org add-on](#org-add-on-addonrepo)): `owner/name` or `owner/name@ref` (a branch or tag) of a small repo whose `rules.md` and skills the kit ADDS to Codex's rules, inside the kit's frame (the Stoily rules win). **Not a Feature option:** the updater checks it and never writes it into `devcontainer.json`, and it adds no Codespaces grant; the kit reads it from `<org>/codespace`'s `stoily.json` on GitHub at every setup, so a change needs no Rebuild. Empty = no add-on. Name a repo of the same owner as `<org>/codespace` (a private repo of another account is skipped with one ℹ line). Needs this repo's current `.github/stoily-render.js` in your copy (an older one refuses the key and the updater's run goes red). Whoever can push to `<org>/codespace` or to the add-on repo writes text every Codex of the org reads: read "What the lock does NOT do". |
 | `agents` | `""` | The org's AI assistants ([The org's AI assistants](#the-orgs-ai-assistants-agents)), in the org's order of preference (`go` opens a member's own `go --agent` choice while the org lists it, else by sign-in, else the first): `""` (the default: since kit 3.45.0 both, by sign-in), `"codex"`, `"copilot"`, `"codex,copilot"` or `"copilot,codex"`; nothing else is accepted. **Not a Feature option:** the updater checks it and never writes it into `devcontainer.json`; the kit reads it from `<org>/codespace`'s `stoily.json` on GitHub at every setup, so a change needs no Rebuild (a kit that does not know it runs Codex only). Copilot needs a Copilot plan or seat on each member's own GitHub account and the org's "Copilot CLI" policy on, and connects directly (no egress proxy). Needs this repo's current `.github/stoily-render.js` in your copy (an older one refuses the key and the updater's run goes red). |
 | `optin` | `""` | **Retired in kit 3.50.0: accepted and ignored** (Antigravity is built in). Assistants the org opted into beyond `agents` ([`optin` and `runtime`](#optin-and-runtime)): up to 16 lowercase names (`a`–`z`, `0`–`9`, an inner `-`; at most 32 characters each), comma-separated, each at most once, never `codex` or `copilot` (those go in `agents`). **Not a Feature option:** the updater checks its shape only and never writes it into `devcontainer.json`; a kit that does not read it ignores it. An opted-in assistant may run with weaker isolation than Codex. Needs this repo's current `.github/stoily-render.js` in your copy (an older one refuses the key and the updater's run goes red). Whoever can push to `<org>/codespace` controls which assistants the org's Codespaces run: read "What the lock does NOT do". |
+| `imageGeneration` | `""` | Codex's image generation tool ([`imageGeneration`](#imagegeneration)): `""` (the default) = Codex's image tool off; `"on"` = on for this org; nothing else is accepted (a kit that reads another value anyway keeps the tool off). **Not a Feature option:** the updater checks it and never writes it into `devcontainer.json`; the kit (3.53.0 or later; an older kit ignores it, so the tool stays off) reads it from `<org>/codespace`'s `stoily.json` on GitHub at every setup, so a change needs no Rebuild and takes effect at the next Codex start. It turns on the tool only: say in your org add-on's rules when a generated image is right. Needs this repo's current `.github/stoily-render.js` in your copy (an older one refuses the key and the updater's run goes red). |
 | `runtime` | none | A JSON object of at most 4096 bytes for later run-time settings ([`optin` and `runtime`](#optin-and-runtime)): the updater checks only that it is such an object and never writes it into `devcontainer.json`. Needs this repo's current `.github/stoily-render.js` in your copy (an older one refuses the key and the updater's run goes red). |
 | `codexVersion` | the kit's tested Codex | The `@openai/codex` npm version installed into the image (the Feature's option; not in `stoily.json`). The default is the version this kit release was tested with: a kit bot moves it to a newer stable Codex once a week (when one has been out 72 hours and passed the kit's tests) and releases a kit patch, so a Codespace gets it on create or Full Rebuild, and a kit 3.18+ Codespace at its next start (Updates and versions). `latest` takes the newest. A version below `0.167.0` fails the build: an older Codex does not enforce the locked settings. |
 
