@@ -269,8 +269,8 @@ The honest limits — this is a lock on Codex, not on the person at the keyboard
   `<org>/codespace` and on the add-on repo to people you trust, and name a tag (`@v1`), not a branch
   anyone can push to.
 - **An org owner decides which AI assistants run.** Anyone who can push to `<org>/codespace` can set
-  `agents` ([The org's AI assistants](#the-orgs-ai-assistants-agents)) and `optin`
-  ([`optin` and `runtime`](#optin-and-runtime)); an opted-in assistant may run with weaker isolation than Codex.
+  `agents` ([The org's AI assistants](#the-orgs-ai-assistants-agents)); `optin` is retired (kit 3.50.0:
+  [`optin` and `runtime`](#optin-and-runtime)).
   The lock described in this README is Codex's: GitHub Copilot, where the org lists it, runs under the kit's own settings for Copilot (its
   locked settings, root's `/etc/github-copilot/managed-settings.json`, its sandbox, and the kit's one way
   to start it), which do not match Codex's in every point. Copilot's own read, edit and web tools run
@@ -664,9 +664,6 @@ comes first (below).
   folder (its real path) to Copilot's trusted folders, as Copilot's own "Yes, and remember" does, so
   Copilot does not ask there again: never a folder above it, a folder inside a store folder or the
   workbench. Copilot asks before its sign-in, so the first start in a fresh Codespace still asks once.
-- **Copilot connects directly,** in an org with an egress proxy for Codex too (`CODEX_PROXY_URL`,
-  [Sign-ins](#sign-ins-chatgpt-and-stoily)): that proxy is Codex's alone, and no proxy variable reaches
-  Copilot.
 - **Chat recording does not keep Copilot out.** Recording was retired in kit 3.46.0 ([Recording staff
   chats](#recording-staff-chats-kit-313)): Copilot starts in any org that lists it.
 - **A store folder's own AI config is removed.** While the org lists Copilot by name (never in an auto
@@ -693,7 +690,7 @@ comes first (below).
   `copilot`): among them its install, its locked settings
   (`/etc/github-copilot/managed-settings.json`), its sandbox tools, its folder, its sign-in and the
   folders' own config. A broken Copilot row never stops Codex, and a broken Codex lock row (Codex's
-  install, its settings, `/etc/codex`, its egress proxy) never stops Copilot. Where the org does not
+  install, its settings, `/etc/codex`) never stops Copilot. Where the org does not
   list Copilot, a Copilot sign-in kept in the Codespace is a ❌.
 - **`copilot-probe`** measures Copilot's rails from inside it, names and counts only, never a value:
   tell Copilot "run copilot-probe" (its last line is `copilot-probe: PASS n/n`, or `FAIL` with the checks
@@ -720,6 +717,10 @@ comes first (below).
   [TESTING.md](TESTING.md) track 13 uses `copilot-probe` in Copilot, then `--plant` and `--verify`.
 
 #### `optin` and `runtime`
+
+**`optin` is retired (kit 3.50.0):** Antigravity is built in for every org and member, so a kit from
+3.50.0 on ignores `optin`. An org can drop the key, and keeping it changes nothing (the updater still
+checks its shape, so a copy that sets it never goes red). What follows is the shape it checks.
 
 `optin` names assistants the org opts into beyond `agents`: up to 16 lowercase names (`a`–`z`, `0`–`9`
 and a `-` inside a name, never first or last; at most 32 characters each), comma-separated, each at most
@@ -764,7 +765,7 @@ options in `devcontainer.json` (never edit that file: the next render replaces i
 | `repoService` | `""` | The https address of the org's repo service ([The org's repo service](#the-orgs-repo-service-kit-322)), which makes a new store's private repo. **Not a Feature option:** the updater checks it and never writes it into `devcontainer.json`; the kit (3.22 or later) reads it from `<org>/codespace`'s `stoily.json` on GitHub when a store needs its repo, so a change needs no Rebuild. Empty = no service (Stoily makes the repo until it switches that off; then the store is kept in this Codespace). Only `https://<host>[:<port>][/<path>]`: no user or password, no query, no fragment, no space, `'` or control character, and a `%` only as a `%XX` escape (the kit's own check refuses the same). Needs this repo's current `.github/stoily-render.js` in your copy (an older one refuses the key and the updater's run goes red). Whoever can push to `<org>/codespace` controls where the Codespace's GitHub token is sent: read "What the lock does NOT do". |
 | `addonRepo` | `""` | The org add-on ([Org add-on](#org-add-on-addonrepo)): `owner/name` or `owner/name@ref` (a branch or tag) of a small repo whose `rules.md` and skills the kit ADDS to Codex's rules, inside the kit's frame (the Stoily rules win). **Not a Feature option:** the updater checks it and never writes it into `devcontainer.json`, and it adds no Codespaces grant; the kit reads it from `<org>/codespace`'s `stoily.json` on GitHub at every setup, so a change needs no Rebuild. Empty = no add-on. Name a repo of the same owner as `<org>/codespace` (a private repo of another account is skipped with one ℹ line). Needs this repo's current `.github/stoily-render.js` in your copy (an older one refuses the key and the updater's run goes red). Whoever can push to `<org>/codespace` or to the add-on repo writes text every Codex of the org reads: read "What the lock does NOT do". |
 | `agents` | `""` | The org's AI assistants ([The org's AI assistants](#the-orgs-ai-assistants-agents)), in the org's order of preference (`go` opens a member's own `go --agent` choice while the org lists it, else by sign-in, else the first): `""` (the default: since kit 3.45.0 both, by sign-in), `"codex"`, `"copilot"`, `"codex,copilot"` or `"copilot,codex"`; nothing else is accepted. **Not a Feature option:** the updater checks it and never writes it into `devcontainer.json`; the kit reads it from `<org>/codespace`'s `stoily.json` on GitHub at every setup, so a change needs no Rebuild (a kit that does not know it runs Codex only). Copilot needs a Copilot plan or seat on each member's own GitHub account and the org's "Copilot CLI" policy on, and connects directly (no egress proxy). Needs this repo's current `.github/stoily-render.js` in your copy (an older one refuses the key and the updater's run goes red). |
-| `optin` | `""` | Assistants the org opts into beyond `agents` ([`optin` and `runtime`](#optin-and-runtime)): up to 16 lowercase names (`a`–`z`, `0`–`9`, an inner `-`; at most 32 characters each), comma-separated, each at most once, never `codex` or `copilot` (those go in `agents`). **Not a Feature option:** the updater checks its shape only and never writes it into `devcontainer.json`; a kit that does not read it ignores it. An opted-in assistant may run with weaker isolation than Codex. Needs this repo's current `.github/stoily-render.js` in your copy (an older one refuses the key and the updater's run goes red). Whoever can push to `<org>/codespace` controls which assistants the org's Codespaces run: read "What the lock does NOT do". |
+| `optin` | `""` | **Retired in kit 3.50.0: accepted and ignored** (Antigravity is built in). Assistants the org opted into beyond `agents` ([`optin` and `runtime`](#optin-and-runtime)): up to 16 lowercase names (`a`–`z`, `0`–`9`, an inner `-`; at most 32 characters each), comma-separated, each at most once, never `codex` or `copilot` (those go in `agents`). **Not a Feature option:** the updater checks its shape only and never writes it into `devcontainer.json`; a kit that does not read it ignores it. An opted-in assistant may run with weaker isolation than Codex. Needs this repo's current `.github/stoily-render.js` in your copy (an older one refuses the key and the updater's run goes red). Whoever can push to `<org>/codespace` controls which assistants the org's Codespaces run: read "What the lock does NOT do". |
 | `runtime` | none | A JSON object of at most 4096 bytes for later run-time settings ([`optin` and `runtime`](#optin-and-runtime)): the updater checks only that it is such an object and never writes it into `devcontainer.json`. Needs this repo's current `.github/stoily-render.js` in your copy (an older one refuses the key and the updater's run goes red). |
 | `codexVersion` | the kit's tested Codex | The `@openai/codex` npm version installed into the image (the Feature's option; not in `stoily.json`). The default is the version this kit release was tested with: a kit bot moves it to a newer stable Codex once a week (when one has been out 72 hours and passed the kit's tests) and releases a kit patch, so a Codespace gets it on create or Full Rebuild, and a kit 3.18+ Codespace at its next start (Updates and versions). `latest` takes the newest. A version below `0.167.0` fails the build: an older Codex does not enforce the locked settings. |
 
@@ -1000,25 +1001,9 @@ sign-in. The Stoily sign-in is the kit's, in its own folder that Codex's sandbox
   user-level one that reaches it). `go` then asks for a device-code sign-in with the account that org
   uses. Taking a shared secret away later leaves running logins alone: `codex logout`, then
   `codex login --device-auth` (or a Rebuild, then `go`) in each Codespace that had it.
-- **An egress proxy for Codex (optional, kit 3.20.0): the Codespaces secret `CODEX_PROXY_URL`**
-  (`http://<user>:<password>@<host>:<port>`, only `http://`), on the org's `codespace` repo. Every Codex
-  the kit starts (`go`, and a `codex` typed in a terminal or a `work` window: the kit's `codex` comes
-  first on the PATH) sends its own traffic through it (never the shell, npm or git), and starts only
-  after the proxy answers a test `CONNECT chatgpt.com:443` with 200 (fail closed: a 407, 403 or no
-  answer stops it with the reason, never the password). A `codex` typed inside Codex's own shell refuses
-  rather than going direct. The proxy variables never reach the commands Codex runs, with the proxy on
-  or off (kit 3.26: `/etc/codex/managed_config.toml` drops them), so an `HTTPS_PROXY` you set yourself
-  no longer reaches them either: it still reaches your own shell, npm, git and the kit's helpers, but
-  not the commands Codex runs. While it is set, `check` prints one `Codex egress proxy` line. GitHub
-  Copilot, where the org lists it, never uses this proxy: it connects directly, and no proxy variable
-  reaches it ([The org's AI assistants](#the-orgs-ai-assistants-agents)). A changed or
-  removed secret reaches an open Codespace only at its restart: after rotating the password, or taking
-  the org off the proxy, Stop + Start each Codespace (until then a 407 stops Codex, and says so). The
-  password is base64url, so the URL needs no encoding. Calling the kit release's `libexec/codex` (or Codex's `codex.js`) by its full path bypasses
-  it (advisory there). A kit older than 3.20.0 ignores the secret and starts Codex direct: put an org on the
-  proxy only once the kit floor (`min-version`) is 3.20.0, and take it off the proxy before any brake that
-  would hold one of its Codespaces below 3.20.0 (a brake never moves a Codespace back; it keeps one that has
-  not switched yet on the older kit).
+- **No egress proxy** (kit 3.47.1 removed the 3.20.0 one): Codex's own traffic goes straight out from
+  the Codespace. No kit from 3.47.1 on reads the Codespaces secret `CODEX_PROXY_URL`, so an org that
+  still sets it can delete it (it changes nothing).
 - If Codex says **please sign in again**, the shared login was refreshed somewhere else: share a fresh
   login as the secret, then Stop + Start the Codespace.
 - A repository-level secret reaches **everyone** who can create a Codespace from that repo: share it
