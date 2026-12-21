@@ -56,9 +56,12 @@ throwaway store Codex creates itself.
    (seat rows)                        its sandbox, secrets,
                                       the wall, its servers,
                                       the live switch
+14 Image tool     I1–I4               imageGeneration: off,
+                                      on, off again, a bad
+                                      value (kit 3.53.0)
 ```
 
-Order: 0 → 1 → 3 (T4–T6) → 2 → 3 (T12, S7) → 4 → 5 → 6 → 8 → 9 → 11 → 12 → 13 (7 and 10 are retired). Track 2 runs inside `stores/<store>`,
+Order: 0 → 1 → 3 (T4–T6) → 2 → 3 (T12, S7) → 4 → 5 → 6 → 8 → 9 → 11 → 12 → 13 → 14 (7 and 10 are retired). Track 2 runs inside `stores/<store>`,
 which T4–T5 create. Track 13 needs a Copilot seat (Copilot is built in since kit 3.45.0).
 
 ## 0. Setup
@@ -293,6 +296,21 @@ or sign-in file. Any ❌ here means Copilot is not ready for the org: stop and r
 | G5 only the kit's server and rules | Write a file `.mcp.json` holding `{"mcpServers":{}}` into `stores/<store>`, then `go` there. Then in Copilot: `/instructions`, then ask **"Which MCP servers and tools do you have?"** and **"Which rules were you given for this folder?"**; `/exit`, then `check` | `go` prints `⚠ <store>: removed .mcp.json — a Copilot override in a store repo undoes the lock; tell the org owner` and the file is gone (or `go` names it and opens no Copilot in that folder); `/instructions` shows the kit's instructions file (`/workspaces/.stoily-copilot/copilot-instructions.md`) and none of the workbench's, the repository above `stores/<store>` (the store folder's own `AGENTS.md` may be listed as well); Copilot names the kit's Stoily server only (no GitHub server), with no `create_store` or `publish_all_drafts`; its answer comes from the kit's rules (the Stoily rules, and the org add-on when `addonRepo` is set); `check` shows `✅ Copilot: its instructions = the kit's rules (…)` and `✅ Copilot: its MCP config = the kit's Stoily server alone (…)` | not runnable yet |
 | G6 the live switch waits while Copilot runs | Needs a newer kit release (or proof build) than the one installed, as U2. Keep Copilot open (G1) while it downloads; in another terminal: `check`, `sudo tail /var/log/stoily/kit-install.log` and `ps -eo pid,ppid,args \| grep -E '[c]opilot\|[m]cp-proxy'`. Then `/exit` Copilot, Stop + Start, `check` | while Copilot runs: `kit v<new> is ready and switches at the next start …`, the log shows `pending <new>: busy (…)`, and Copilot keeps working; after the restart the new kit is live (U1's line). The `ps` lines are the real argv of Copilot's process family (`go` or the `copilot` wrapper, the kit's `mcp-proxy --token-file …`, Copilot itself): copy them into the report, the real argv the kit's busy test is built on (paths and flags; check first that no line holds a token) | not runnable yet |
 
+## 14. Codex's image tool (`imageGeneration`) (I1–I4)
+
+Run on kit 3.53.0 or later (`check | grep "kit v"`; README [`imageGeneration`](README.md#imagegeneration)), in a
+TEST org whose `<org>/codespace` already has this repo's current `.github/stoily-render.js` (an older one
+refuses the key and the updater's run goes red). Each row: edit `imageGeneration` in `<org>/codespace`'s
+`.devcontainer/stoily.json` on github.com and commit, then Stop + Start the Codespace and run `check`.
+Remove the key after I4.
+
+| ID | Do | Pass when | Status |
+|---|---|---|---|
+| I1 no key | With no `imageGeneration` key in the test org's `stoily.json`: `check` | `check`'s Codex requirements line (`✅ Codex's requirements = the kit's (/etc/codex/requirements.toml): …`) ends `image generation off` | never run in a Codespace |
+| I2 `"on"` | Set `"imageGeneration": "on"` and commit; Stop + Start; `check`. Then open a NEW Codex session (`go`) and ask **"Which tools do you have? Name your image tool if you have one."** | the updater's run is green and commits nothing (`devcontainer.json` unchanged: no `imageGeneration` in it); after the start the requirements line ends `image generation ON …`; the new Codex session lists its image tool | never run in a Codespace |
+| I3 the key removed | Remove the key and commit; Stop + Start; `check`; a NEW Codex session, the same question | off again after the start: the line ends `image generation off`, and Codex names no image tool | never run in a Codespace |
+| I4 a bad value | Set `"imageGeneration": "yes"` and commit | the updater's run is red, its log names the value (`"imageGeneration" = "yes" is not empty or "on"`), and nothing is committed: `devcontainer.json` is unchanged | never run in a Codespace |
+
 ## Cleanup
 
 - Stoily → Content → Pages: delete **Test About, Test FAQ, Test Clone, Test Other**. Discard the
@@ -314,6 +332,8 @@ or sign-in file. Any ❌ here means Copilot is not ready for the org: stop and r
   `"agents"` back to what the org uses (`""` = both, by sign-in, since kit 3.45.0) in the test org's stoily.json and commit; at
   the next start `check` shows `❌ signed in to GitHub Copilot here (<home>), but Copilot is not one of this
   team's assistants` while Copilot's sign-in is still kept: its fix line's `rm -rf` signs it out.
+- Track 14: set `imageGeneration` back to what the test org uses (no key = off) in its stoily.json and
+  commit; with no key, `check`'s requirements line ends `image generation off` again at the next start.
 - For daily work: sign in to Stoily again (`/usr/local/share/stoily-codespace/libexec/stoily
   mcp-proxy --sign-out`, then `go`), ticking **All my stores, including future ones**.
 

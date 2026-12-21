@@ -57,6 +57,12 @@
 // assistant's name needs no new renderer. runtime (later run-time settings) is passed through the same way: it
 // must be a JSON object of at most 4096 bytes as compact JSON (its content never checked further) and is NEVER
 // written (a template's own runtime is dropped). A render with either key is byte-identical to one without.
+// imageGeneration (Codex's image tool for the org; default off) is a run-time key too: read by the kit (3.53.0 or
+// later; an older kit ignores it, which is off) from <org>/codespace's .devcontainer/stoily.json at every setup,
+// NEVER a Feature option and NEVER written into devcontainer.json (a template's own imageGeneration is dropped), so
+// a render with it is byte-identical to one without and setting it needs no Rebuild. Exactly "" (or absent) = off
+// and "on" = on: any other string (another case, a space, "off") and any non-string is refused here, as agents
+// refuses one. The kit accepts the same two values and treats any other as off.
 // Everything else comes from the template unchanged. A value that is not valid (the same rules as the
 // Feature's install-kit.sh), the placeholder YOUR-ORG, an unknown key or a template without exactly one
 // stoily Feature is refused: exit 1, nothing written. Same inputs → byte-identical output.
@@ -82,15 +88,16 @@ const RULES = {
   addonRepo: [/^$|^[A-Za-z0-9]([A-Za-z0-9-]{0,37}[A-Za-z0-9])?\/[A-Za-z0-9._-]{1,100}(@[A-Za-z0-9][A-Za-z0-9._\/-]{0,99})?$/, 'empty, owner/name or owner/name@ref (a branch or tag)'],
   agents: [/^$|^(codex|copilot)(,(codex|copilot))?$/, 'empty, "codex", "copilot", "codex,copilot" or "copilot,codex"'],
   optin: [/^$|^[a-z0-9]([a-z0-9-]{0,30}[a-z0-9])?(,[a-z0-9]([a-z0-9-]{0,30}[a-z0-9])?)*$/, 'empty or up to 16 lowercase names (a-z, 0-9 and an inner -, at most 32 characters each), comma-separated, none twice'],
+  imageGeneration: [/^(on)?$/, 'empty or "on"'],
 };
 // optin: at most this many names; and the names that belong in agents, never in optin.
 const OPTIN_MAX = 16;
 const AGENT_NAMES = ['codex', 'copilot'];
 // runtime: at most this many bytes as compact JSON (JSON.stringify of the parsed object).
 const OBJECT_MAX_BYTES = 4096;
-const DEFAULTS = { owner: '', maxHours: '', clientPrefix: 'client-', galleryRepo: '', auto: '', record: '', recordDays: '', repoService: '', addonRepo: '', agents: '', optin: '' };
+const DEFAULTS = { owner: '', maxHours: '', clientPrefix: 'client-', galleryRepo: '', auto: '', record: '', recordDays: '', repoService: '', addonRepo: '', agents: '', optin: '', imageGeneration: '' };
 // Options written only under a condition (below), never copied as they are.
-const CONDITIONAL = new Set(['auto', 'record', 'recordDays', 'repoService', 'addonRepo', 'agents', 'optin']);
+const CONDITIONAL = new Set(['auto', 'record', 'recordDays', 'repoService', 'addonRepo', 'agents', 'optin', 'imageGeneration']);
 // Keys that hold a JSON object, not a string: passed through (only "is an object" is checked), never written.
 const OBJECTS = { runtime: 'a JSON object' };
 // Every key stoily.json may hold, in the order the unknown-key refusal lists them.
@@ -251,6 +258,10 @@ function main(argv) {
   // covers it, as for repoService).
   delete opts.optin;
   delete opts.runtime;
+  // imageGeneration: never written either (the kit reads it from GitHub at every setup; it is no Feature option, and a
+  // rendered change would roll a Rebuild across the org); CONDITIONAL keeps stoily.json's value out, and this delete
+  // drops a template's own (removing only the CONDITIONAL entry fails no test: the delete covers it, as for optin).
+  delete opts.imageGeneration;
   tpl.features[fk] = opts;
 
   // ── the ONE Codespaces grant: <org>/* (built fresh: no other grant survives) ──
