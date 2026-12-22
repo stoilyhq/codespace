@@ -75,7 +75,7 @@ has "references the Feature by its major (:$MAJOR)" "$(cat "$tpl")" "\"ghcr.io/s
 is "…and by nothing else (no digest, no other tag)" "$(grep -c 'ghcr.io/stoilyhq/codespace/stoily' "$tpl")" 1
 is "carries no lifecycle command of its own (the Feature does)" "$(grep -cE '"(postCreate|postStart|onCreate)Command"' "$tpl")" 0
 is "the template keeps its comments (it is the source, not a render)" "$(grep -c '^ *//' "$tpl" | awk '{print ($1 > 3)}')" 1
-is "stoily.json = the placeholder org + the defaults" "$(node -e 'console.log(JSON.stringify(require(process.argv[1])))' "$REPO/.devcontainer/stoily.json")" '{"org":"YOUR-ORG","owner":"","maxHours":"","clientPrefix":"client-","galleryRepo":"","auto":"","record":"","recordDays":""}'
+is "stoily.json = the placeholder org + the defaults" "$(node -e 'console.log(JSON.stringify(require(process.argv[1])))' "$REPO/.devcontainer/stoily.json")" '{"org":"YOUR-ORG","owner":"","maxHours":"","galleryRepo":"","auto":"","record":"","recordDays":""}'
 is "…and the template's Feature never carries auto (a 3.1 kit does not declare it: the build may fail or ignore it)" "$(grep -c '"auto"' "$tpl")" 0
 
 echo "the renderer (.github/stoily-render.js): an org's devcontainer.json = the template + stoily.json"
@@ -121,7 +121,7 @@ is "…the string keeps its //" "$(rj "$RD/out3.json" 'console.log(j.name)')" "a
 is "…any other grant is dropped: only <org>/*" "$(rj "$RD/out3.json" 'console.log(Object.keys(j.customizations.codespaces.repositories).join(" "))')" "$ORG/*"
 is "…the template's own option + other Feature + vscode kept, org set" "$(rj "$RD/out3.json" 'const f=j.features["ghcr.io/stoilyhq/codespace/stoily:2"];console.log(f.codexVersion+" "+f.org+" "+Object.keys(j.features).length+" "+j.customizations.vscode.x)')" "1.2.3 $ORG 2 1"
 cp "$RD/out.json" "$RD/keep.json"
-for bad in '"auto":"On"' '"auto":"Off"' '"auto":" off"' '"auto":"true"' '"auto":"1"' '"auto":" on"' '"auto":true' '"record":"On"' '"record":"yes"' '"record":"ON"' '"record":" on"' '"record":true' '"recordDays":"0"' '"recordDays":"1000"' '"recordDays":"090"' '"recordDays":" 90"' '"recordDays":"-1"' '"recordDays":90' '"constructor":"x"' '"__proto__":"x"' '"toString":"x"' '"org":"a.b"' '"org":"YOUR-ORG"' '"org":"your-org"' '"org":""' '"maxHours":"six"' '"owner":"a b"' '"clientPrefix":""' '"clientPrefix":"Client-"' '"galleryRepo":"../x"' '"galleryRepo":"a/b/c"' '"extra":"x"' '"org":7'; do
+for bad in '"auto":"On"' '"auto":"Off"' '"auto":" off"' '"auto":"true"' '"auto":"1"' '"auto":" on"' '"auto":true' '"record":"On"' '"record":"yes"' '"record":"ON"' '"record":" on"' '"record":true' '"recordDays":"0"' '"recordDays":"1000"' '"recordDays":"090"' '"recordDays":" 90"' '"recordDays":"-1"' '"recordDays":90' '"constructor":"x"' '"__proto__":"x"' '"toString":"x"' '"org":"a.b"' '"org":"YOUR-ORG"' '"org":"your-org"' '"org":""' '"maxHours":"six"' '"owner":"a b"' '"clientPrefix":"Client-"' '"galleryRepo":"../x"' '"galleryRepo":"a/b/c"' '"extra":"x"' '"org":7'; do
   case "$bad" in '"org"'*) body="{$bad}" ;; *) body="{\"org\":\"$ORG\",$bad}" ;; esac
   printf '%s\n' "$body" > "$RD/bad.json"
   out="$(render "$tpl" "$RD/bad.json" "$RD/out.json")"; rc=$?
@@ -131,7 +131,15 @@ for bad in '"auto":"On"' '"auto":"Off"' '"auto":" off"' '"auto":"true"' '"auto":
 done
 has "…YOUR-ORG says why" "$(printf '{"org":"YOUR-ORG"}\n' > "$RD/bad.json"; render "$tpl" "$RD/bad.json" "$RD/out.json")" 'still the placeholder YOUR-ORG'
 printf '{"org":"%s"}\n' "$ORG" > "$RD/min.json"
-is "stoily.json with only org → the defaults for the rest" "$(render "$tpl" "$RD/min.json" "$RD/min-out.json" >/dev/null; rj "$RD/min-out.json" "console.log(JSON.stringify(j.features['ghcr.io/stoilyhq/codespace/stoily:$MAJOR']))")" "{\"org\":\"$ORG\",\"owner\":\"\",\"maxHours\":\"\",\"clientPrefix\":\"client-\",\"galleryRepo\":\"\"}"
+is "stoily.json with only org → the defaults for the rest" "$(render "$tpl" "$RD/min.json" "$RD/min-out.json" >/dev/null; rj "$RD/min-out.json" "console.log(JSON.stringify(j.features['ghcr.io/stoilyhq/codespace/stoily:$MAJOR']))")" "{\"org\":\"$ORG\",\"owner\":\"\",\"maxHours\":\"\",\"galleryRepo\":\"\"}"
+# clientPrefix (retired, kit#79): absent or "" → no key, a template's own dropped too; an org that still sends it keeps it
+# where it stood (after maxHours: "its options" above), so its render does not change.
+printf '{"org":"%s","clientPrefix":""}\n' "$ORG" > "$RD/cp.json"
+is "clientPrefix \"\" → the same render as without it" "$(render "$tpl" "$RD/cp.json" "$RD/cp-out.json"; cmp -s "$RD/min-out.json" "$RD/cp-out.json" && echo same)" same
+is "…though the template still carries it, where an org's older renderer needs it (else its options only change order: a Rebuild notice for nothing)" \
+  "$(grep -oE '^ +"(org|owner|maxHours|clientPrefix|galleryRepo)"' "$tpl" | tr -d ' "' | paste -sd ' ')" "org owner maxHours clientPrefix galleryRepo"
+grep -v '"clientPrefix"' "$tpl" > "$RD/cp-tpl.json"
+is "…and an org that sends it gets the same render from a template without it" "$(render "$RD/cp-tpl.json" "$RD/stoily.json" "$RD/cp-out.json"; cmp -s "$RD/out.json" "$RD/cp-out.json" && echo same)" same
 # auto: "" or absent → the render is byte-identical to one without the key (no "auto" in the Feature at
 # all: the kit's default, ON from kit 3.9; a kit before 3.2 does not declare it and would fail the build);
 # "on" or "off" → exactly one line more ("off" = the opt-out, needs kit 3.9 or later).

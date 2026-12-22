@@ -12,9 +12,10 @@
 //   - customizations.codespaces.repositories = { "<org>/*": { permissions: { contents: write } } }
 //     (the ONE Codespaces grant: any other grant in the template is dropped);
 //   - the options of the stoily Feature (ghcr.io/stoilyhq/codespace/stoily:<major>): org, owner,
-//     maxHours, clientPrefix (still validated and written; kit 3.15 and later name no repo by it),
-//     galleryRepo, and auto ONLY when stoily.json sets it to "on" or "off"
-//     (absent or "" adds nothing — the kit's default, which is ON from kit 3.9: the render is
+//     maxHours, galleryRepo, clientPrefix ONLY when stoily.json still sets it (retired: kit 3.15 and
+//     later name no repo by it; absent or "" = no key, the kit's default; the template keeps the key
+//     in its place for orgs with an older copy of this file), and auto ONLY when stoily.json sets
+//     it to "on" or "off" (absent or "" adds nothing — the kit's default, which is ON from kit 3.9: the render is
 //     byte-identical to one without the key, and a kit older than 3.2, which does not declare auto,
 //     still builds; "on" writes "auto": "on"; "off" writes "auto": "off", which needs kit 3.9 or later:
 //     an older kit refuses it); record ONLY when stoily.json sets it to "on" (absent, "" or "off" =
@@ -64,7 +65,8 @@
 // and "on" = on: any other string (another case, a space, "off") and any non-string is refused here, as agents
 // refuses one. The kit accepts the same two values and treats any other as off.
 // Everything else comes from the template unchanged. A value that is not valid (the same rules as the
-// Feature's install-kit.sh), the placeholder YOUR-ORG, an unknown key or a template without exactly one
+// Feature's install-kit.sh, but "" is fine for clientPrefix), the placeholder YOUR-ORG, an unknown
+// key or a template without exactly one
 // stoily Feature is refused: exit 1, nothing written. Same inputs → byte-identical output.
 'use strict';
 const fs = require('fs');
@@ -79,7 +81,7 @@ const RULES = {
   org: [LOGIN_RE, 'a GitHub org name'],
   owner: [/^$|^[A-Za-z0-9]([A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/, 'empty or a GitHub login'],
   maxHours: [/^$|^[0-9]{1,2}$/, 'empty or whole hours (0-99)'],
-  clientPrefix: [/^[a-z0-9][a-z0-9-]{0,30}$/, 'lowercase letters, digits and - (and not empty)'],
+  clientPrefix: [/^$|^[a-z0-9][a-z0-9-]{0,30}$/, 'empty or lowercase letters, digits and -'],
   galleryRepo: [/^$|^([A-Za-z0-9]([A-Za-z0-9-]{0,37}[A-Za-z0-9])?\/)?[A-Za-z0-9._-]{1,100}$/, 'empty, a repo name or owner/name'],
   auto: [/^$|^on$|^off$/, 'empty, "on" or "off"'],
   record: [/^$|^on$|^off$/, 'empty, "on" or "off"'],
@@ -95,7 +97,7 @@ const OPTIN_MAX = 16;
 const AGENT_NAMES = ['codex', 'copilot'];
 // runtime: at most this many bytes as compact JSON (JSON.stringify of the parsed object).
 const OBJECT_MAX_BYTES = 4096;
-const DEFAULTS = { owner: '', maxHours: '', clientPrefix: 'client-', galleryRepo: '', auto: '', record: '', recordDays: '', repoService: '', addonRepo: '', agents: '', optin: '', imageGeneration: '' };
+const DEFAULTS = { owner: '', maxHours: '', clientPrefix: '', galleryRepo: '', auto: '', record: '', recordDays: '', repoService: '', addonRepo: '', agents: '', optin: '', imageGeneration: '' };
 // Options written only under a condition (below), never copied as they are.
 const CONDITIONAL = new Set(['auto', 'record', 'recordDays', 'repoService', 'addonRepo', 'agents', 'optin', 'imageGeneration']);
 // Keys that hold a JSON object, not a string: passed through (only "is an object" is checked), never written.
@@ -227,8 +229,14 @@ function main(argv) {
   if (keys.length !== 1) die(`the template must reference the stoily Feature exactly once (found ${keys.length})`);
   if (!FEATURE_RE.test(keys[0])) die(`the template's stoily Feature ${JSON.stringify(keys[0])} is not ghcr.io/stoilyhq/codespace/stoily:<tag>`);
   const fk = keys[0];
-  const opts = isObj(tpl.features[fk]) ? Object.assign({}, tpl.features[fk]) : {};
+  // stoily.json's options first, in RULES' order, then the template's others: an org that still sends
+  // clientPrefix gets it where it always stood, also once the template no longer carries it.
+  const own = isObj(tpl.features[fk]) ? tpl.features[fk] : {};
+  const opts = {};
   for (const k of Object.keys(RULES)) if (!CONDITIONAL.has(k)) opts[k] = v[k];
+  for (const k of Object.keys(own)) if (!Object.hasOwn(opts, k)) opts[k] = own[k];
+  // clientPrefix: retired (kit#79). "" or absent = no key, a template's own included.
+  if (v.clientPrefix === '') delete opts.clientPrefix;
   // auto: written only when "on" or "off"; "" = no key at all (the kit's default; never "auto": "",
   // which a 3.1 kit would refuse). "off" is the opt-out and needs kit 3.9 or later.
   delete opts.auto;
