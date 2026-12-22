@@ -768,7 +768,6 @@ options in `devcontainer.json` (never edit that file: the next render replaces i
   "org": "your-org",
   "owner": "",
   "maxHours": "6",
-  "clientPrefix": "client-",
   "galleryRepo": "",
   "auto": "",
   "record": "",
@@ -779,7 +778,7 @@ options in `devcontainer.json` (never edit that file: the next render replaces i
 | Option | Default | Meaning |
 |---|---|---|
 | `org` | (required) | GitHub org of the store repos; the updater also writes the `<org>/*` Codespaces grant from it (`check` fails if the two ever differ). `YOUR-ORG` is refused. |
-| `clientPrefix` | `client-` | Declared but ignored for naming since kit 3.15: older `client-<name>` and `stoily-store-<storeId>` repos are recognised whatever it says, and a new store gets `<org>/store-<storeId>` (kit 3.19+; kits 3.15 to 3.18 made `<org>/stoily-store-<storeId>`). (An older org's own non-default prefix, `<org>/<clientPrefix><name>`, is still read; nothing is ever created under it.) Keep the key (an org's config still sends it); never empty (the updater refuses `""`). |
+| `clientPrefix` | (none) | Retired: leave it out. No store is named by it since kit 3.15 (a new store gets `<org>/store-<storeId>`), and `client-<name>` and `stoily-store-<storeId>` repos are recognised without it. An org that still sends it keeps working: a non-default value only says which older `<org>/<clientPrefix><name>` repos to read. |
 | `owner` | `""` | GitHub login whose terminals keep a shell (Codex opens there too; closing it leaves a shell or the `work?` prompt). Every other account's terminal is Codex only (`go --loop`): saved when Codex closes, then the start folder opens (auto mode, kit 3.16.1; auto off: the same store again — [Staff terminals](#staff-terminals-are-codex)). Empty = everyone keeps a shell. Optional: nothing needs it set. |
 | `maxHours` | `""` | Soft daily cap (whole hours of Codex, UTC day) for `go --loop` terminals. Empty = none. |
 | `galleryRepo` | `""` | The org's design gallery ([GALLERY.md](GALLERY.md)), cloned into `<workbench>/gallery` by `sync` when it exists and this Codespace can read it (otherwise skipped without a word). Empty = `<org>/gallery`; a repo name in the org, or `owner/name`. |

@@ -12,8 +12,8 @@
 //   - customizations.codespaces.repositories = { "<org>/*": { permissions: { contents: write } } }
 //     (the ONE Codespaces grant: any other grant in the template is dropped);
 //   - the options of the stoily Feature (ghcr.io/stoilyhq/codespace/stoily:<major>): org, owner,
-//     maxHours, clientPrefix (still validated and written; kit 3.15 and later name no repo by it),
-//     galleryRepo, and auto ONLY when stoily.json sets it to "on" or "off"
+//     maxHours, galleryRepo, clientPrefix ONLY when stoily.json still sets it (retired: kit 3.15 and later name no
+//     repo by it; an org that sends it gets the same bytes as before, absent or "" = no key, the kit's default), and auto ONLY when stoily.json sets it to "on" or "off"
 //     (absent or "" adds nothing — the kit's default, which is ON from kit 3.9: the render is
 //     byte-identical to one without the key, and a kit older than 3.2, which does not declare auto,
 //     still builds; "on" writes "auto": "on"; "off" writes "auto": "off", which needs kit 3.9 or later:
@@ -79,7 +79,7 @@ const RULES = {
   org: [LOGIN_RE, 'a GitHub org name'],
   owner: [/^$|^[A-Za-z0-9]([A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/, 'empty or a GitHub login'],
   maxHours: [/^$|^[0-9]{1,2}$/, 'empty or whole hours (0-99)'],
-  clientPrefix: [/^[a-z0-9][a-z0-9-]{0,30}$/, 'lowercase letters, digits and - (and not empty)'],
+  clientPrefix: [/^$|^[a-z0-9][a-z0-9-]{0,30}$/, 'empty or lowercase letters, digits and -'],
   galleryRepo: [/^$|^([A-Za-z0-9]([A-Za-z0-9-]{0,37}[A-Za-z0-9])?\/)?[A-Za-z0-9._-]{1,100}$/, 'empty, a repo name or owner/name'],
   auto: [/^$|^on$|^off$/, 'empty, "on" or "off"'],
   record: [/^$|^on$|^off$/, 'empty, "on" or "off"'],
@@ -95,7 +95,7 @@ const OPTIN_MAX = 16;
 const AGENT_NAMES = ['codex', 'copilot'];
 // runtime: at most this many bytes as compact JSON (JSON.stringify of the parsed object).
 const OBJECT_MAX_BYTES = 4096;
-const DEFAULTS = { owner: '', maxHours: '', clientPrefix: 'client-', galleryRepo: '', auto: '', record: '', recordDays: '', repoService: '', addonRepo: '', agents: '', optin: '', imageGeneration: '' };
+const DEFAULTS = { owner: '', maxHours: '', clientPrefix: '', galleryRepo: '', auto: '', record: '', recordDays: '', repoService: '', addonRepo: '', agents: '', optin: '', imageGeneration: '' };
 // Options written only under a condition (below), never copied as they are.
 const CONDITIONAL = new Set(['auto', 'record', 'recordDays', 'repoService', 'addonRepo', 'agents', 'optin', 'imageGeneration']);
 // Keys that hold a JSON object, not a string: passed through (only "is an object" is checked), never written.
@@ -227,8 +227,14 @@ function main(argv) {
   if (keys.length !== 1) die(`the template must reference the stoily Feature exactly once (found ${keys.length})`);
   if (!FEATURE_RE.test(keys[0])) die(`the template's stoily Feature ${JSON.stringify(keys[0])} is not ghcr.io/stoilyhq/codespace/stoily:<tag>`);
   const fk = keys[0];
-  const opts = isObj(tpl.features[fk]) ? Object.assign({}, tpl.features[fk]) : {};
+  // stoily.json's options first, in RULES' order, then the template's others: an org that still sends clientPrefix gets
+  // it where it always stood, so its render (and its Codespaces' Rebuild notice) does not change.
+  const own = isObj(tpl.features[fk]) ? tpl.features[fk] : {};
+  const opts = {};
   for (const k of Object.keys(RULES)) if (!CONDITIONAL.has(k)) opts[k] = v[k];
+  for (const k of Object.keys(own)) if (!Object.hasOwn(opts, k)) opts[k] = own[k];
+  // clientPrefix: retired (kit#79). "" or absent = no key, a template's own included.
+  if (v.clientPrefix === '') delete opts.clientPrefix;
   // auto: written only when "on" or "off"; "" = no key at all (the kit's default; never "auto": "",
   // which a 3.1 kit would refuse). "off" is the opt-out and needs kit 3.9 or later.
   delete opts.auto;
