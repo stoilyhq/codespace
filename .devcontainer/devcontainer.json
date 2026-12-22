@@ -14,6 +14,9 @@
       "org": "",
       "owner": "",
       "maxHours": "",
+      // retired: the renderer drops it unless your stoily.json sends it. It stays here, in this place, for orgs whose
+      // copy of the renderer is older: without it their next render would only reorder the options, and ask for a Rebuild
+      "clientPrefix": "client-",
       "galleryRepo": ""
     }
   },

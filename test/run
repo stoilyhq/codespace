@@ -136,8 +136,10 @@ is "stoily.json with only org → the defaults for the rest" "$(render "$tpl" "$
 # where it stood (after maxHours: "its options" above), so its render does not change.
 printf '{"org":"%s","clientPrefix":""}\n' "$ORG" > "$RD/cp.json"
 is "clientPrefix \"\" → the same render as without it" "$(render "$tpl" "$RD/cp.json" "$RD/cp-out.json"; cmp -s "$RD/min-out.json" "$RD/cp-out.json" && echo same)" same
-sed 's/"maxHours": "",/&\n      "clientPrefix": "client-",/' "$tpl" > "$RD/cp-tpl.json"
-is "…a template that still carries it → dropped" "$(grep -c '"clientPrefix"' "$RD/cp-tpl.json") $(render "$RD/cp-tpl.json" "$RD/min.json" "$RD/cp-out.json"; cmp -s "$RD/min-out.json" "$RD/cp-out.json" && echo same)" "1 same"
+is "…though the template still carries it, where an org's older renderer needs it (else its options only change order: a Rebuild notice for nothing)" \
+  "$(grep -oE '^ +"(org|owner|maxHours|clientPrefix|galleryRepo)"' "$tpl" | tr -d ' "' | paste -sd ' ')" "org owner maxHours clientPrefix galleryRepo"
+grep -v '"clientPrefix"' "$tpl" > "$RD/cp-tpl.json"
+is "…and an org that sends it gets the same render from a template without it" "$(render "$RD/cp-tpl.json" "$RD/stoily.json" "$RD/cp-out.json"; cmp -s "$RD/out.json" "$RD/cp-out.json" && echo same)" same
 # auto: "" or absent → the render is byte-identical to one without the key (no "auto" in the Feature at
 # all: the kit's default, ON from kit 3.9; a kit before 3.2 does not declare it and would fail the build);
 # "on" or "off" → exactly one line more ("off" = the opt-out, needs kit 3.9 or later).
