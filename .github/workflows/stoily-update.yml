@@ -27,6 +27,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - name: a branch, never a tag
+        if: github.ref_type != 'branch'   # Run workflow offers tags too, and a tag cannot take the commit
+        run: |
+          echo "::error::stoily-update runs on a branch: choose one (main) under Run workflow, not a tag — nothing was changed"
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { ref: "${{ github.ref }}" }   # the branch, not the commit this run was started on
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -49,6 +54,10 @@ jobs:
           if [ "${org^^}" = YOUR-ORG ]; then
             echo "::notice::set \"org\" in .devcontainer/stoily.json (it is still YOUR-ORG) and commit — then this workflow renders devcontainer.json"
             echo "skip=1" >> "$GITHUB_OUTPUT"
+          elif [[ "$org" =~ ^[A-Za-z0-9-]+$ ]] && [ "${org^^}" != "${GITHUB_REPOSITORY_OWNER^^}" ]; then
+            # GitHub lets a Codespace write only to repos of its own repo's owner. A warning, not a refusal:
+            # the file still renders, and `check` in a Codespace shows the same mismatch as an error.
+            echo "::warning::\"org\" in .devcontainer/stoily.json is $org, but this repository belongs to $GITHUB_REPOSITORY_OWNER: its Codespaces cannot write to $org's repositories — set \"org\" to $GITHUB_REPOSITORY_OWNER"
           fi
       - name: fetch the stoilyhq template at its last tested + published commit
         id: src
@@ -64,8 +73,9 @@ jobs:
           runs="https://api.github.com/repos/stoilyhq/codespace/actions/workflows/release.yml/runs?branch=main&event=push&status=success&per_page=1"
           if ! body="$(curl -fsS --retry 3 -H "Authorization: Bearer $GITHUB_TOKEN" "$runs" 2>"$RUNNER_TEMP/runs.err")"; then
             # The endpoint is public: a token this org's run may not use there (401/403/404) → once without it.
-            if ! grep -qE 'error: (401|403|404)' "$RUNNER_TEMP/runs.err" || ! body="$(curl -fsS --retry 3 "$runs")"; then
-              echo "::error::could not read stoilyhq/codespace's release runs (the API call failed: $(head -c 200 "$RUNNER_TEMP/runs.err")) — devcontainer.json unchanged"
+            if ! grep -qE 'error: (401|403|404)' "$RUNNER_TEMP/runs.err" || ! body="$(curl -fsS --retry 3 "$runs" 2>>"$RUNNER_TEMP/runs.err")"; then
+              # curl writes one "curl: (" line per attempt (help text may follow it); the last one ended the lookup
+              echo "::error::could not read stoilyhq/codespace's release runs (the API call failed: $(grep '^curl: (' "$RUNNER_TEMP/runs.err" | tail -n 1 | head -c 200)) — devcontainer.json unchanged"
               exit 1
             fi
           fi
