@@ -54,7 +54,7 @@ jobs:
           if [ "${org^^}" = YOUR-ORG ]; then
             echo "::notice::set \"org\" in .devcontainer/stoily.json (it is still YOUR-ORG) and commit — then this workflow renders devcontainer.json"
             echo "skip=1" >> "$GITHUB_OUTPUT"
-          elif [ -n "$org" ] && [ "${org^^}" != "${GITHUB_REPOSITORY_OWNER^^}" ]; then
+          elif [[ "$org" =~ ^[A-Za-z0-9-]+$ ]] && [ "${org^^}" != "${GITHUB_REPOSITORY_OWNER^^}" ]; then
             # GitHub lets a Codespace write only to repos of its own repo's owner. A warning, not a refusal:
             # the file still renders, and `check` in a Codespace shows the same mismatch as an error.
             echo "::warning::\"org\" in .devcontainer/stoily.json is $org, but this repository belongs to $GITHUB_REPOSITORY_OWNER: its Codespaces cannot write to $org's repositories — set \"org\" to $GITHUB_REPOSITORY_OWNER"
@@ -74,8 +74,8 @@ jobs:
           if ! body="$(curl -fsS --retry 3 -H "Authorization: Bearer $GITHUB_TOKEN" "$runs" 2>"$RUNNER_TEMP/runs.err")"; then
             # The endpoint is public: a token this org's run may not use there (401/403/404) → once without it.
             if ! grep -qE 'error: (401|403|404)' "$RUNNER_TEMP/runs.err" || ! body="$(curl -fsS --retry 3 "$runs" 2>>"$RUNNER_TEMP/runs.err")"; then
-              # curl writes one line per attempt, and the last one is what ended the lookup
-              echo "::error::could not read stoilyhq/codespace's release runs (the API call failed: $(tail -n 1 "$RUNNER_TEMP/runs.err" | head -c 200)) — devcontainer.json unchanged"
+              # curl writes one "curl: (" line per attempt (help text may follow it); the last one ended the lookup
+              echo "::error::could not read stoilyhq/codespace's release runs (the API call failed: $(grep '^curl: (' "$RUNNER_TEMP/runs.err" | tail -n 1 | head -c 200)) — devcontainer.json unchanged"
               exit 1
             fi
           fi

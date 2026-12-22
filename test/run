@@ -50,6 +50,7 @@ is "…never a branch's template (no /main/ or /released/ raw URL in .github or 
 is "…the GHCR manifest check reads the HTTP code (one call; 200 commits, 404 a notice, else an error)" "$(grep -cF -- "-w '%{http_code}'" "$UW") $(grep -c 'manifests/' "$UW") $(grep -cE '^ *(200\) ;;|404\) echo "::notice::|\*\) echo "::error::GHCR answered)' "$UW")" "1 1 3"
 is "…the runs lookup retries (--retry 3, with the token and without)" "$(grep -c 'curl -fsS --retry 3 -H "Authorization: Bearer $GITHUB_TOKEN" "$runs"' "$UW") $(grep -c 'curl -fsS --retry 3 "$runs"' "$UW")" "1 1"
 is "…and so does the GHCR manifest check" "$(grep -c "curl -sS --retry 3 -o /dev/null -w '%{http_code}' -I " "$UW")" 1
+is "…both compare errors (a failed call, an unexpected answer) say how to recover" "$(grep -c 'if stoilyhq rewrote history, delete the @<sha> from line 1' "$UW")" 2
 is "…checks out the branch (not the commit the run started on)" "$(grep -c 'with: { ref: "${{ github.ref }}" }' "$UW")" 1
 is "…no other template URL" "$(grep -c 'raw.githubusercontent.com' "$UW")" 1
 gl="$(grep -n 'ghcr.io/v2/stoilyhq/codespace/stoily/manifests/' "$UW" | head -1 | cut -d: -f1)"; cl="$(grep -n '^ *git commit ' "$UW" | head -1 | cut -d: -f1)"
@@ -472,6 +473,9 @@ printf '{"org":"%s"}\n' "$ORG" > "$UR/.devcontainer/stoily.json"; : > "$T/gh-out
 out="$(cd "$UR" && GITHUB_OUTPUT="$T/gh-out" ghrun "$T/upd-org.sh" 2>&1)"; rc=$?
 is "an org set → no notice, no skip" "$rc $(grep -c notice <<<"$out") $(cat "$T/gh-out")" "0 0 "
 is "…the repo owner's own org, in any letter case → no warning" "$(cd "$UR" && for w in "$ORG" "${ORG^^}"; do GITHUB_REPOSITORY_OWNER="$w" GITHUB_OUTPUT="$T/gh-out" ghrun "$T/upd-org.sh" 2>&1; done; cat "$T/gh-out")" ""
+printf '{"org":"x\\n::error::y"}\n' > "$UR/.devcontainer/stoily.json"
+is "an org that is no GitHub name → nothing printed here (the renderer refuses it)" "$(cd "$UR" && GITHUB_REPOSITORY_OWNER=someone-else GITHUB_OUTPUT="$T/gh-out" ghrun "$T/upd-org.sh" 2>&1; cat "$T/gh-out")" ""
+printf '{"org":"%s"}\n' "$ORG" > "$UR/.devcontainer/stoily.json"
 out="$(cd "$UR" && GITHUB_REPOSITORY_OWNER=someone-else GITHUB_OUTPUT="$T/gh-out" ghrun "$T/upd-org.sh" 2>&1)"; rc=$?
 is "an org that is not the repo's owner → a warning naming both, and the render goes on" "$rc $(grep -c "^::warning::\"org\" in .devcontainer/stoily.json is $ORG, but this repository belongs to someone-else" <<<"$out") $(cat "$T/gh-out")" "0 1 "
 node "$RJ" "$tpl" "$UR/.devcontainer/stoily.json" "$UR/.devcontainer/devcontainer.json"
@@ -526,7 +530,7 @@ for c in 401 403 404; do
   is "the API refuses the token ($c) → asked once more WITHOUT it (the endpoint is public) → the source" "$rc $(cat "$T/gh-out") $(grep -c 'auth=1' "$T/curl.log") $(grep -c 'api.github.com.*auth=0' "$T/curl.log")" "0 sha=$SHA1 1 1"
 done
 # curl --retry writes one error line per attempt; the last one is what ended the lookup
-printf '#!/usr/bin/env bash\nfor a in "$@"; do case "$a" in "Authorization: Bearer "*) echo "curl: (22) The requested URL returned error: 403" >&2; exit 22 ;; esac; done\nfor i in 1 2 3; do echo "curl: (22) The requested URL returned error: 503" >&2; done\necho "curl: (28) Operation timed out" >&2; exit 28\n' > "$T/lasterr"; chmod +x "$T/lasterr"; mkdir -p "$T/lasterr.d"; mv "$T/lasterr" "$T/lasterr.d/curl"; : > "$T/gh-out"
+printf '#!/usr/bin/env bash\nfor a in "$@"; do case "$a" in "Authorization: Bearer "*) echo "curl: (22) The requested URL returned error: 403" >&2; exit 22 ;; esac; done\nfor i in 1 2 3; do echo "curl: (22) The requested URL returned error: 503" >&2; done\nprintf "curl: (28) Operation timed out\\nhelp text after it\\n" >&2; exit 28\n' > "$T/lasterr"; chmod +x "$T/lasterr"; mkdir -p "$T/lasterr.d"; mv "$T/lasterr" "$T/lasterr.d/curl"; : > "$T/gh-out"
 out="$(cd "$UR" && PATH="$T/lasterr.d:$PATH" GITHUB_OUTPUT="$T/gh-out" RUNNER_TEMP="$T/rt" GITHUB_TOKEN=tok ghrun "$T/upd-src.sh" 2>&1)"; rc=$?
 is "the lookup fails without the token too → the error line names the LAST failure, not the token's 403" "$rc $(grep -c '^::error::could not read .*(the API call failed: curl: (28) Operation timed out) — devcontainer.json unchanged$' <<<"$out")" "1 1"
 out="$(src http:500 "$okbody")"; rc=$?
