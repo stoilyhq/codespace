@@ -1084,16 +1084,23 @@ a file: it settles its own records and store values by itself (re-reading the va
 For a file of your own that someone else changed on GitHub too, the kit pushes your version to a
 branch `conflict/<your login>-<UTC time>` on GitHub and changes nothing in your folder, and `save`
 stops with one line: "Someone else changed `<file1>`, `<file2>` at the same time — your version is
-kept on GitHub branch `<branch>`. …" Codex passes the line on, then says: "Your version is safe on
-GitHub branch `<branch>`. You can keep working — each save puts your latest version on a new branch —
-and tell an admin." Codex never settles a clash by itself, auto mode too. Until an admin does, the
-store's main on GitHub waits: your later saves and the kit's records go to the newest `conflict/…`
-branch instead.
+kept on GitHub branch `<branch>`. …" Codex passes the line on and says that you can keep working and
+should tell an admin. Codex never settles a clash by itself, auto mode too. Until an admin does, the
+store's main on GitHub waits: each later save, also the kit's own (see below), brings that ONE branch
+up to date instead (kit 3.58; before it, each save made a new branch).
 
-**For an admin (settling a clash):** open the store's repo on GitHub and merge the NEWEST
-`conflict/<login>-*` branch into main (it holds the person's full history, the kit's records
-included; where GitHub asks, pick which version of each named file to keep). Then delete the older
-`conflict/<login>-*` branches. The person's next save goes through.
+**For an admin (settling a clash):** open the store's repo on GitHub and merge the person's
+`conflict/<login>-*` branch into main with a normal merge commit, never a squash or a rebase (it holds
+the person's full history; where GitHub asks, pick which version of each named file to keep). Merge it
+also when you do not want their version: then keep the lines main has. Do not just delete it: their
+next change would make a new one. The person's next save goes through. (A second branch of the same
+person appears only when somebody else added a commit to the first one: merge both.)
+
+**Saving happens by itself (kit 3.58).** About 3 minutes after the last change in a store that was
+opened in a Codespace, the kit puts `stoily/` and `AGENTS.md` on GitHub, whichever chat or terminal
+made the change, also after the tab is closed, as long as the Codespace runs; what is left goes at the
+next start. It never publishes, never forces a push and never changes a file in your folder. Its
+commits are named `Saved by itself`. `save "<what>"` still works, and gives the work a good name.
 
 ## Designs: the org's gallery
 
@@ -1427,7 +1434,7 @@ language for a Codespace; it is gone.
   terminal: `go -b prompts/<brief>.md <folder>`).
 - Several people can work on the same store: every change is committed as the person who made it,
   and two changes to the same file are never merged: your version is kept on a `conflict/…` branch,
-  your folder is left as it was, and an admin merges the newest such branch into main on GitHub
+  your folder is left as it was, and an admin merges that branch into main on GitHub
   ([Who changed what](#who-changed-what-and-undo)).
 - The template's `hostRequirements` asks for at least 2 cores / 8 GB: the smallest machine is offered
   first, but a member can still pick a bigger (dearer) one; only a paid-plan org policy on machine
