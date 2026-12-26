@@ -10,4 +10,4 @@ description: An example playbook for the title and meta description of one page.
    store's own language, from what the page really says.
 3. Show the user the page's current title and description and the new ones.
 4. Save them with `set_page_meta`: a draft the merchant publishes.
-5. Say in one line what changed and where the merchant publishes it (Content → Drafts).
+5. Say in one line what changed and where the merchant publishes it (Content → Pages → Drafts).
