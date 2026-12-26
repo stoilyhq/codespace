@@ -38,7 +38,7 @@ new chat too.
 | The chat does not know Stoily or your store | Start a new chat and write the same words again. Still wrong: stop the Codespace and open it again. |
 | You want to stop the Codespace and open it again | Open github.com in a new tab, then the menu at the top left (☰) → **Codespaces** → **…** next to yours → **Stop codespace**. Then open your bookmark. |
 | The Codespace stopped while you were away | That is normal, and it saves money. Open it again and write `continue <store name>`. During a long job keep the page open and look in now and then: with no typing and no mouse it can stop. |
-| It is wrong again, or the chat says your work is not saved | Ask your staff contact the same day. Never delete the Codespace: work that is not saved yet is only there. |
+| It is wrong again, or the chat says your work is not saved | Ask your Stoily contact the same day. Never delete the Codespace: work that is not saved yet is only there. |
 
 ### Which assistant
 
