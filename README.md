@@ -102,7 +102,8 @@ Each line keeps the title this part had when it still stood in this README.
 - <a name="who-changed-what-and-undo"></a>[Who changed what, and undo](docs/every-day.md#who-changed-what-and-undo)
 - <a name="designs-the-orgs-gallery"></a>[Designs: the org's gallery](docs/every-day.md#designs-the-orgs-gallery) (its format: [GALLERY.md](GALLERY.md))
 - <a name="chat-language-kit-3240"></a>[Chat language (kit 3.24.0)](docs/every-day.md#chat-language-kit-3240)
-- <a name="a-new-store"></a>[A new store](docs/stores.md#a-new-store), its GitHub repo, and older store repos
+- <a name="a-new-store"></a>[A new store](docs/stores.md#a-new-store), its GitHub repo, and a store
+  [with an older name on GitHub](docs/stores.md#a-store-with-an-older-name-on-github)
 
 **For the owner of an org: [docs/org-owner.md](docs/org-owner.md) and [docs/org-settings.md](docs/org-settings.md)**
 
