@@ -5,7 +5,7 @@ for people who like to type. You open one in VS Code with ☰ → Terminal → N
 
 ## A new terminal
 
-- **It shows a list, and opens nothing by itself:**
+- **It shows a list, and opens nothing by itself** (only the first one of a new or rebuilt Codespace can: below):
 
   ```
   Stoily
@@ -17,8 +17,11 @@ for people who like to type. You open one in VS Code with ☰ → Terminal → N
 
   Type a number or a name, and a store folder if you like (`claude acme`). Enter takes the marked row; `s` is
   a plain shell. When the assistant ends, the list shows again. GitHub Copilot has a row where the org offers it.
-- **The first terminal of a new Codespace** first sets the Codespace up and checks it, and then shows the list. It asks
-  for no Stoily sign-in: your side chat does that at its first message, and so does a `go` you type (kit 3.62.0).
+- **The first terminal of a new Codespace** first sets the Codespace up and checks it. Then it shows the list. It asks for
+  no sign-in at all: your side chat signs you in to Stoily at its first message, and so does a `go` you type (kit 3.62.0).
+  When you are signed in to Stoily already (after a Rebuild, for example), it opens an assistant by itself instead: the one
+  you picked last, if you are still signed in there, else the only one you are signed in to. With none, or with several
+  and no pick, it shows the list. A ChatGPT login your org shares counts as signed in.
 - **Which one opens.** The one you name (`agy`, `claude`, `codex`, or its row in the list). A plain `go` opens the one
   you last picked in that list or with `go --agent`, while you are still signed in there; else the only one you are
   signed in to; else it shows the list and asks. It never puts one assistant in another's place: one that cannot open
@@ -39,12 +42,13 @@ for people who like to type. You open one in VS Code with ☰ → Terminal → N
 
 ## The programs
 
-An assistant runs most of these for you. In a side chat it runs them by itself; "auto mode" in the table is about a
-Codex that `go` started ([below](#auto-mode-on-by-default)).
+An assistant runs most of these for you. In a side chat of Antigravity, Claude or Codex it runs them by itself, with no
+question. GitHub Copilot's chat runs none of them and does not start the automatic save: ask in one of the other three.
+"Auto mode" in the table is about a Codex that `go` started ([below](#auto-mode-on-by-default)).
 
 | Program | Does |
 |---|---|
-| `go` | the whole first run in order (pull → setup → store → check → logins → check → the assistant); stops at the first ❌. Runs by itself in a new Codespace's first terminal, there with no Stoily sign-in (kit 3.62.0); with no store open yet it opens the start folder (the lobby), where you say "open a store". `go --agent antigravity`, `claude`, `codex` or, where the org offers it, `copilot` picks the assistant, and a `go` typed in a store folder opens that store folder (kit 3.46.0; [The org's AI assistants](org-settings.md#the-orgs-ai-assistants-agents)) |
+| `go` | the whole first run in order (pull → setup → store → check → logins → check → the assistant); stops at the first ❌. Runs by itself in a new Codespace's first terminal, there with no Stoily sign-in (kit 3.62.0); with no store named, Codex opens in the start folder (the lobby), Antigravity and Claude in the main folder: say "open a store" there. `go --agent antigravity`, `claude`, `codex` or, where the org offers it, `copilot` picks the assistant, and a `go` typed in a store folder opens that store folder (kit 3.46.0; [The org's AI assistants](org-settings.md#the-orgs-ai-assistants-agents)) |
 | `check` | prove the lock (no AI, no sign-in) |
 | `copilot` | GitHub Copilot, unless the org's `agents` leaves it out (there: `Copilot is not one of this team's assistants.`): the kit's one way to start it, with its sandbox, its locked settings and the kit's Stoily server; it refuses the flags that would loosen them (`--no-sandbox`, `--allow-all`, `--yolo`, …) |
 | `copilot-probe` | Copilot's rails seen from inside it, names and counts only: "run copilot-probe" in Copilot; `copilot-probe --plant`, then `--verify`, in your own terminal test Copilot's own read tool; `copilot-probe --run` (kit 3.46.0) does all three in one step |
@@ -128,7 +132,8 @@ This is how it goes in the terminal, with Codex:
   change on `<name>` — `<domain>` (before → after), ending "— yes to go ahead?", and waits for your
   yes; one yes covers the one list it showed you. Creating a store and publishing always get a yes of
   their own, and only those two also get Codex's own approval prompt (a click; kit 3.16.1): every other
-  live change runs on your yes in the chat alone, the same with auto off. The one exception to the
+  live change runs on your yes in the chat alone, the same with auto off. Some shop settings (and publishing, on a newer
+  Stoily) ask for a sentence instead of a yes: the chat shows it, and you type it yourself. The one exception to the
   yes: while Codex follows the kit's demo brief on a store it created itself, it makes the demo's NEW
   products (prices included) with no yes and lists them after.
 - Besides those (which store and its card's yes, a new store's name, which
@@ -145,7 +150,7 @@ This is how it goes in the terminal, with Codex:
   you create it (or `gh codespace create --idle-timeout 1h`; 4 hours is the longest, and it bills that long). `go` keeps
   the Codespace awake only while the assistant it started is working (a sign of work in the last 10 minutes), only with
   a tab open, and for at most 6 hours in one stretch; after that it stops at its
-  timeout as usual.
+  timeout as usual. A side chat alone is not kept awake.
 - **Turning it off:** set `"auto": "off"` in `stoily.json`. Codex then also asks before every kit
   program (the Stoily tools ask exactly as in auto mode), and a store is opened in the terminal (`open-store`, see
   [A new store](stores.md#a-new-store)). Only this needs your org's copy of

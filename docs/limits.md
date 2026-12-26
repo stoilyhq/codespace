@@ -40,7 +40,9 @@
   `set_store_language`, `create_category`, `update_category`, `move_category`, `upsert_product`, `set_product_prices`,
   `set_product_image`, `set_logo`, `create_image_upload`, `upload_image`, `create_store`,
   `publish_all_drafts` and others. The assistant shows a plain summary ending "— yes to go ahead?" and waits for your yes
-  in the chat (the demo brief's NEW products excepted). That is a rule it keeps, not code. (In Codex's case a click of
+  in the chat (the demo brief's NEW products excepted). That is a rule it keeps, not code. **Some shop settings
+  ask for a typed sentence, not a yes** (`set_store_config`, `set_store_language`, and `publish_all_drafts` on a newer
+  Stoily): the chat shows the change and one sentence, and you type it yourself; Stoily changes nothing before that. (In Codex's case a click of
   its own comes before `create_store` and `publish_all_drafts` too: kit 3.16.1, auto on and off alike. Under `codex exec`
   nobody can give the yes, so the
   rules call no live tool there; use interactive `codex` for them.) `upsert_product` overwrites an
@@ -54,7 +56,9 @@
 - **Snapshots are best-effort.** The AI writes what the tools return. A page over 200 KB comes back
   truncated; its snapshot is marked `"_incomplete": true` and is never used to restore.
 - **The Codespace stops at its idle timeout**, and a running task stops with it. With every tab closed nothing
-  keeps the Codespace awake: keep one tab open while an assistant works. Create the Codespace with a 60-minute idle timeout
+  keeps the Codespace awake: keep one tab open while an assistant works. **For a side chat an open tab
+  alone is not enough:** the kit keeps the Codespace awake only for an assistant that `go` started in an open terminal, so
+  without typing or mouse a long job in a side chat can stop after the idle timeout. Look in now and then. Create the Codespace with a 60-minute idle timeout
   (GitHub settings → Codespaces → Default idle timeout, up to 4 hours, BEFORE you create it: GitHub
   cannot change an existing Codespace's timeout). `go` keeps the
   Codespace awake only while the assistant it opened is working (Codex only with auto mode on, the default). An org-wide idle

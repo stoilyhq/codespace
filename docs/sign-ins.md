@@ -95,24 +95,30 @@ with one the org shares:
 
   ```
    no login here            → install the secret
-   installed from the SAME  → keep (Codex refreshes the
-     secret                   token inside the file)
+   installed from the SAME  → keep (this copy never
+     secret                   renews itself)
    installed from an OLDER  → replace: a Stop + Start is
      secret                   enough to switch accounts
    signed in here yourself  → never touched
-   no secret                → nothing touched
+   no secret any more       → the shared login is
+                              removed; one you made
+                              here yourself stays
   ```
 
+  A shared copy never renews: renewing it in one Codespace would sign all the others out. When it runs out, Codex cannot
+  reach ChatGPT until a Stop + Start installs the login the secret holds then, so keep the secret fresh.
   `setup` records only a hash of the secret and the account id it installed, never the login.
   `check` says which you have: `shared: the CODEX_AUTH_JSON secret` or `signed in here`.
 - **An org that signs in itself:** give its `codespace` repo no `CODEX_AUTH_JSON` (and no org- or
   user-level one that reaches it). Codex then asks for a sign-in with the account that org
-  uses (`go` with a device code). Taking a shared secret away later leaves running logins alone: `codex logout`, then
-  `codex login --device-auth` (or a Rebuild, then `go`) in each Codespace that had it.
+  uses (`go` with a device code).
+- **Taking the shared login away:** delete the secret. The next start of each Codespace removes the shared login there and
+  says so in one line (`⚠ shared ChatGPT login withdrawn: …`). A login a person made there themselves stays. After that
+  each person signs in with their own account, in the side chat or with `go`.
 - **No egress proxy** (kit 3.47.1 removed the 3.20.0 one): Codex's own traffic goes straight out from
   the Codespace. No kit from 3.47.1 on reads the Codespaces secret `CODEX_PROXY_URL`, so an org that
   still sets it can delete it (it changes nothing).
-- If Codex says **please sign in again**, the shared login was refreshed somewhere else: share a fresh
+- If Codex says **please sign in again**, the shared login has run out, or was renewed somewhere else: share a fresh
   login as the secret, then Stop + Start the Codespace.
 - A repository-level secret reaches **everyone** who can create a Codespace from that repo: share it
   only with repos whose members may all use that ChatGPT account.

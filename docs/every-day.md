@@ -11,19 +11,23 @@ GitHub Copilot. The few commands on it are for people who work in [a terminal](t
   assistant keeps a copy of what it changes, before and after, in `stoily/`, and writes drafts. Publish the drafts in
   Stoily (Content → Pages → Drafts).
 - **Several at once.** Side chats and terminals run beside each other, each on its own store.
-- **KEEP ONE TAB OPEN while an assistant works:** with every tab closed the Codespace may stop after its idle
-  timeout, even mid-answer.
+- **KEEP ONE TAB OPEN while an assistant works, and look in now and then:** with every tab closed the Codespace may stop
+  after its idle timeout, even mid-answer. An open tab alone does not keep it awake for a side chat: with no typing and no
+  mouse, a long job there can stop after the idle timeout too. Only an assistant that `go` started in a terminal is kept
+  awake while it works ([the idle timeout](limits.md#known-limits--read-once)).
 - A small edit (kit 3.14: a text, a link, an image, one button, one section's content, a menu label,
   a header or footer line) reads and writes only what it touches: the assistant finds the page, block, menu
   or chrome that holds it (its local copies only point the way), reads that one thing fresh from
   Stoily, writes it once, snapshots only it, and saves. A new page, a
   redesign, a theme change, a new section or a clone is a build and runs in full, as before.
 - Undo before publish: ask for it ("undo that"), or say "discard the draft of the About page" (`discard_draft`).
-  After publish: an Owner or Admin brings an earlier version back in the History tab of the page's editor in Stoily
-  admin ([Who changed what](#who-changed-what-and-undo)).
+  Discarding drops the WHOLE open draft of that page, other people's changes in it too, and it cannot be brought back.
+  The assistant shows first what goes. After publish: an Owner or Admin brings an earlier version back in the History tab
+  of the page's editor in Stoily admin ([Who changed what](#who-changed-what-and-undo)).
 - The merchant's own photos and logo: drag them in the VS Code Explorer into the store folder's
   `stoily/inputs/` (photos in `stoily/inputs/photos/`, the logo as `stoily/inputs/logo.svg`, `.png`
-  or `.jpg`); the assistant uses them from there as they are, and saving sends them with the store.
+  or `.jpg`); the assistant uses them from there as they are, and saving sends them with the store. Claude cannot make
+  or copy a picture file: for the logo or a photo of your own, open the store in a new chat with another assistant.
 - Store clones stay current by themselves: every start of the Codespace tries to refresh all of them
   in the background, and `go` refreshes the store it opens; neither ever touches unsaved work. A
   clone whose repo GitHub answers not found is left as it is, and `sync` says
@@ -52,7 +56,7 @@ GitHub Copilot. The few commands on it are for people who work in [a terminal](t
 | undo before publish | "discard the draft of the About page" | `discard_draft` |
 | what changed, and undo | "what changed today", "who changed the phone number", "undo that" | the open drafts and `git log`; the undo is shown first and waits for your yes ([Who changed what](#who-changed-what-and-undo)) |
 | categories and products (LIVE, Admin/Owner) | "add a Clocks category and these 4 products" | `list_categories` → `create_category` → `upsert_product` (by SKU) → `set_product_image` |
-| the store logo (LIVE) | "draw a logo and set it" | `logo` (SVG → PNG) → `create_image_upload` + `upload-images <host>` → `set_logo` |
+| the store logo (LIVE; not with Claude, which cannot make a picture file) | "draw a logo and set it" | `logo` (SVG → PNG) → `create_image_upload` + `upload-images <host>` → `set_logo` |
 
 **Cloning and copyright:** The assistant copies words and images from a domain the store has proven it
 owns (`list_verified_domains`: its own storefront and DNS-verified domains) or, since kit 3.40, from a
@@ -72,15 +76,20 @@ A store's folder keeps copies of what the assistant changed, before and after (`
 - **"what changed"** (today, this week, on the About page) — when, who and what, one line each.
 - **"who changed the phone number"** (a price, a page) — the person and when.
 - **"undo that"**, for a change that is NOT published yet — the assistant shows what goes back (before → after) and
-  waits for your yes. It puts the old version back as a DRAFT the merchant publishes, or drops the whole open draft,
-  and says which. When it has no copy of the old value it answers: "I can't undo that change automatically — I didn't
-  get its old value. Tell me what it should be and I'll set it (with your yes)."
-- **"undo the price change"** — prices changed in a chat can be put back for 30 days.
+  waits for your yes. It puts the old version back as a DRAFT the merchant publishes, or drops the WHOLE open draft
+  (every change since the last publish, other people's too), and says which. When it has no copy of the old value it
+  answers: "I can't undo that change automatically — I didn't get its old value. Tell me what it should be and I'll set it (with your yes)."
+- **"undo the price change"** — for 30 days, when only the price or the sale price was changed. A price that was changed
+  together with something else of the product (its name, its text, …) has no way back: it can only be set again.
 
 **Any other live change has no undo from the chat.** The assistant says so before you say yes: "This changes the live
 store at once. I can't undo it afterwards, only set it again." It can set the old value again, switch a new product
-off or hide a new category; each is a new change with a new yes. A page or block that is published already: an Owner
-or Admin brings an earlier version back in the History tab of its editor in Stoily admin.
+off or hide a new category; each is a new change with a new yes (or its typed sentence, below). A page or block that is
+published already: an Owner or Admin brings an earlier version back in the History tab of its editor in Stoily admin.
+
+**Some shop settings ask for a sentence, not a yes.** The chat shows each setting, its value now and the new one, and
+then one sentence. You type that sentence yourself, as a message of your own; a "yes" changes nothing. A newer Stoily
+asks the same before it publishes.
 
 Stoily keeps a history of its own: in Stoily admin an Owner or Admin sees the live changes made through an assistant
 (who, when and which tool, for 90 days) under System › Action Logs › AI Connector Activity. Kits before 3.47.1 also
@@ -107,8 +116,9 @@ person appears only when somebody else added a commit to the first one: merge bo
 **Saving happens by itself (kit 3.58).** About 3 minutes after the last change in a store that was
 opened in a Codespace, the kit puts `stoily/` and `AGENTS.md` on GitHub, whichever chat or terminal
 made the change, also after the tab is closed, as long as the Codespace runs; what is left goes at the
-next start. It never publishes, never forces a push and never changes a file in your folder. Its
-commits are named `Saved by itself`. `save "<what>"` still works, and gives the work a good name.
+next start. It never publishes, never forces a push and never changes a file in your folder. **GitHub Copilot's chat does
+not start it:** when that is the only chat you used, the work goes to GitHub once you open a chat with Antigravity, Claude
+or Codex, type `go`, or start the Codespace again. Its commits are named `Saved by itself`. `save "<what>"` still works, and gives the work a good name.
 
 ## Designs: the org's gallery
 

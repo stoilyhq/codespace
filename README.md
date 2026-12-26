@@ -5,22 +5,25 @@ are no commands to remember: you say what you want in your own words, and the as
 
 ## Start here
 
-1. **Open your Codespace.** Go to your team's page, `github.com/<your team>/codespace` (your team sends you the
+**You need:** a GitHub account, and two invitations from your team that you have accepted: one to the team on GitHub,
+one to your store in Stoily. Both come by email.
+
+1. **Create your Codespace, once.** Go to your team's page, `github.com/<your team>/codespace` (your team sends you the
    link) → **Code** → **Codespaces** → **Create codespace**. When GitHub asks, choose **Authorize and continue**.
-   The first time takes about 5 minutes. Then bookmark the page: you need only this one Codespace, for all your
-   stores.
-2. **Click your assistant's icon** in the side bar: Antigravity, Claude, Codex or GitHub Copilot. None of them is
-   the default: take the one you have an account for ([which assistant](#which-assistant)).
+   The first time takes about 5 minutes. When it is open, bookmark the page. From then on use the bookmark and never
+   press Create again: this one Codespace is for all your stores.
+2. **Click your assistant's icon** in the side bar: Antigravity, Claude or Codex. None of them is the default: take the
+   one you have an account for ([which assistant](#which-assistant)). GitHub Copilot can join after these first steps.
 3. **Sign in** there with your own account.
 4. **Write `open <store name>`.** The first time, the chat gives you a link and a code for Stoily. Open the link,
-   sign in, check that the page shows the same code, tick **All my stores, including future ones**, and approve.
-   Then the chat shows the store and asks if it is the right one: answer `yes`.
-   If the chat tells you to start a new chat, do that and write the same words again.
+   sign in, check that the page shows the same code, tick **All my stores, including future ones** and press
+   **Authorize**. Go back to the chat and write `done`: the chat tells you the next step. When it shows your store and
+   asks if it is the right one, answer `yes`.
 5. **Say what you want:** "make the headline shorter", "add a page about delivery", "what can you do?".
 
 Changes to your pages wait as **drafts**. Your customers see them only after somebody publishes them in Stoily
 admin (Content → Pages → Drafts). A change that goes live at once, such as a price, a product or the logo, always
-waits for your yes in the chat first.
+waits for your yes in the chat first. For some shop settings you type a short sentence instead.
 
 **Your work saves itself**, about 3 minutes after the last change. There is nothing to press.
 
@@ -31,11 +34,11 @@ new chat too.
 
 | What you see | What to do |
 |---|---|
-| Your assistant's icon is not there yet | In the first minutes that is normal. Wait a little, then load the page again. |
-| The chat does not know Stoily or your store | Start a new chat and write the same words again. |
-| It is still wrong in the new chat | On github.com: ☰ (top left) → **Codespaces** → **…** next to yours → **Stop codespace**. Then open it again. |
-| The Codespace stopped while you were away | That is normal, and it saves money. Open it again and write `continue <store name>`. While an assistant works, keep the page open. |
-| It is wrong again, or the chat says your work is not saved | Ask your staff contact. Your work is safe in the Codespace, so never delete it. |
+| Your assistant's icon is not there yet | In the first minutes that is normal: wait a little, then load the page again. Still not there after 10 minutes: stop the Codespace and open it again (below). |
+| The chat does not know Stoily or your store | Start a new chat and write the same words again. Still wrong: stop the Codespace and open it again. |
+| You want to stop the Codespace and open it again | Open github.com in a new tab, then the menu at the top left (☰) → **Codespaces** → **…** next to yours → **Stop codespace**. Then open your bookmark. |
+| The Codespace stopped while you were away | That is normal, and it saves money. Open it again and write `continue <store name>`. During a long job keep the page open and look in now and then: with no typing and no mouse it can stop. |
+| It is wrong again, or the chat says your work is not saved | Ask your staff contact the same day. Never delete the Codespace: work that is not saved yet is only there. |
 
 ### Which assistant
 
@@ -47,7 +50,7 @@ alphabet's.
 | **Antigravity** (`agy`) | A personal Google account, 18 or older, in a country Google lists. A company account works only when its admin switched Antigravity on. The free plan is small and for trying; daily work needs Pro. Google may use your chats to improve its products, until you switch that off: `/config` → Enable Telemetry. |
 | **Claude** (`claude`) | A Claude account with a paid plan. |
 | **Codex** (`codex`) | A ChatGPT account. Where your org shares one ChatGPT login, there is nothing to do. |
-| **GitHub Copilot** (`copilot`) | A GitHub account with a Copilot plan or seat. The owner of your org can leave Copilot out ([`agents`](docs/org-settings.md#the-orgs-ai-assistants-agents)). Sign in to Stoily, and open a store for the first time, in one of the other three chats. |
+| **GitHub Copilot** (`copilot`) | A GitHub account with a Copilot plan or seat. It joins after the first steps: sign in to Stoily, and open each store for the first time, in one of the other three chats. Its own chat does not start the saving: open one of the other three as well, and the work saves itself. The owner of your org can leave Copilot out ([`agents`](docs/org-settings.md#the-orgs-ai-assistants-agents)). |
 
 You do not need the terminal, the black window at the bottom. It is there if you like it: type `agy`, `claude`,
 `codex` or `copilot`, and the same assistant opens. Claude and Codex use the sign-in of their side chat there.
