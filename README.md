@@ -24,6 +24,8 @@ same assistant with the same sign-in.
 | **Codex** (`codex`) | A ChatGPT account. Where your org shares one ChatGPT login, there is nothing to do. |
 | **GitHub Copilot** (`copilot`) | Only where the org has it ([`agents`](#the-orgs-ai-assistants-agents)): a GitHub account with a Copilot plan or seat. |
 
+### This repo and the kit
+
 This repo is **the starter**: a GitHub template repository. **Use this template** gives your org its
 own `<org>/codespace` repo (`.devcontainer/stoily.json` with your org's values, the `devcontainer.json`
 rendered from it, the updater workflow, `.gitignore`, `prompts/`).
