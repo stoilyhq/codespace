@@ -1,0 +1,135 @@
+# Working on your stores, day by day
+
+You say everything on this page in a chat, in your own words, to the assistant you use: Antigravity, Claude, Codex or
+GitHub Copilot. The few commands on it are for people who work in [a terminal](terminal.md).
+
+## Every day
+
+- **Side chat first.** Open your assistant's side chat in VS Code and write `open <store>`; the next day, in a
+  new chat, `continue <store>`. Another store: a new chat. Your work is saved to GitHub by itself.
+- **The first line names the store:** "You are working on `<name>` — `<domain>`". Then say what you want. The
+  assistant keeps a copy of what it changes, before and after, in `stoily/`, and writes drafts. Publish the drafts in
+  Stoily (Content → Pages → Drafts).
+- **Several at once.** Side chats and terminals run beside each other, each on its own store.
+- **KEEP ONE TAB OPEN while an assistant works:** with every tab closed the Codespace may stop after its idle
+  timeout, even mid-answer.
+- A small edit (kit 3.14: a text, a link, an image, one button, one section's content, a menu label,
+  a header or footer line) reads and writes only what it touches: the assistant finds the page, block, menu
+  or chrome that holds it (its local copies only point the way), reads that one thing fresh from
+  Stoily, writes it once, snapshots only it, and saves. A new page, a
+  redesign, a theme change, a new section or a clone is a build and runs in full, as before.
+- Undo before publish: ask for it ("undo that"), or say "discard the draft of the About page" (`discard_draft`).
+  After publish: an Owner or Admin brings an earlier version back in the History tab of the page's editor in Stoily
+  admin ([Who changed what](#who-changed-what-and-undo)).
+- The merchant's own photos and logo: drag them in the VS Code Explorer into the store folder's
+  `stoily/inputs/` (photos in `stoily/inputs/photos/`, the logo as `stoily/inputs/logo.svg`, `.png`
+  or `.jpg`); the assistant uses them from there as they are, and saving sends them with the store.
+- Store clones stay current by themselves: every start of the Codespace tries to refresh all of them
+  in the background, and `go` refreshes the store it opens; neither ever touches unsaved work. A
+  clone whose repo GitHub answers not found is left as it is, and `sync` says
+  `⚠ stores/<folder> was not updated: GitHub answers that its repo was not found (deleted, or this account cannot see it) — tell an admin`.
+- A brief: in a store's chat say "build demo-store" (the kit's example) or "build `<brief>`" (yours, in
+  `prompts/`). In a terminal: `go -b demo-store <folder>` or `go -b prompts/<brief>.md <folder>` (Codex runs it).
+- The demo's products are live and in stock (quantity 99, kit 3.16.1): add to cart and the cart page
+  are fine to test, but **never place an order** on a demo store. Any order permanently ends publishing
+  from a chat on that store (Stoily publishes only a store with no orders), and check/money order
+  needs no payment (no assistant can switch it off).
+- **The home page is rebuilt in place** (kit 3.16.2, with Stoily's `replaceLegacy`, as the store's Owner or
+  Admin): on a store whose home
+  is still Stoily's stock page, the assistant builds the new home as a draft of that same page, so Publish all
+  replaces `/` itself — no second home page and no home-page setting to change. A store whose home
+  already points at another page keeps that page; on an older Stoily, or as an Editor (who cannot read the home
+  setting), it builds `home-page` as before and the merchant makes it the home.
+
+## Create, clone, manage (what to ask)
+
+| You want | Ask | It uses |
+|---|---|---|
+| a new page | "build a FAQ page with 6 questions" | `create_page` + `apply_page_changes` (primitives) |
+| a whole site for a store | "open `<store>`", then describe the site: the intake writes a plan and builds after you approve; or name a brief ("build demo-store", or your org's own). The store does not exist yet: [A new store](stores.md#a-new-store) | research (web search) → catalog → `photos` → `logo` → `create_image_upload` + `upload-images` → theme → settings → pages → menus → you publish → `site-check <host>` |
+| a page cloned from a website | "rebuild `<url>` as a draft page"; it asks first if that site's content may be reused. In a terminal with auto mode off: run `fetch-site <url>` first, then "rebuild source/… as a draft page" | `list_verified_domains`, `fetch-site`, then `create_page` + `apply_page_changes` |
+| change what exists | "make the hero headline shorter", "brand colour #0a7", "add FAQ to the footer menu", "footer copyright line" | `read_page` → `apply_page_changes`, `set_theme_tokens`, `set_menu`, `set_chrome`, `set_page_meta`; the browser title is `set_store_config` `design/head/default_title` |
+| undo before publish | "discard the draft of the About page" | `discard_draft` |
+| what changed, and undo | "what changed today", "who changed the phone number", "undo that" | the open drafts and `git log`; the undo is shown first and waits for your yes ([Who changed what](#who-changed-what-and-undo)) |
+| categories and products (LIVE, Admin/Owner) | "add a Clocks category and these 4 products" | `list_categories` → `create_category` → `upsert_product` (by SKU) → `set_product_image` |
+| the store logo (LIVE) | "draw a logo and set it" | `logo` (SVG → PNG) → `create_image_upload` + `upload-images <host>` → `set_logo` |
+
+**Cloning and copyright:** The assistant copies words and images from a domain the store has proven it
+owns (`list_verified_domains`: its own storefront and DNS-verified domains) or, since kit 3.40, from a
+site the merchant confirms in their own words is theirs to reuse (an intake asks that question up front
+and records the answer). From any other site it takes layout and style only, writes fresh copy and says
+so. **Images** go through `create_image_upload` (one-shot
+upload URLs, up to 30 at a time) and `upload-images <host>` (the assistant runs it; in a terminal with auto mode off, you do), then `upload_image` /
+`set_product_image` / `set_logo` with the upload id — never as base64 inside the AI's message. Photos
+from the web come only through `photos` (Wikimedia Commons, CC0 / public domain / CC BY / CC BY-SA,
+credited from `stoily/assets/sources.json`).
+
+## Who changed what, and undo
+
+A store's folder keeps copies of what the assistant changed, before and after (`stoily/`). Saving puts them on GitHub
+**under the name of the person who made the change** (their GitHub name). Ask in plain words:
+
+- **"what changed"** (today, this week, on the About page) — when, who and what, one line each.
+- **"who changed the phone number"** (a price, a page) — the person and when.
+- **"undo that"**, for a change that is NOT published yet — the assistant shows what goes back (before → after) and
+  waits for your yes. It puts the old version back as a DRAFT the merchant publishes, or drops the whole open draft,
+  and says which. When it has no copy of the old value it answers: "I can't undo that change automatically — I didn't
+  get its old value. Tell me what it should be and I'll set it (with your yes)."
+- **"undo the price change"** — prices changed in a chat can be put back for 30 days.
+
+**Any other live change has no undo from the chat.** The assistant says so before you say yes: "This changes the live
+store at once. I can't undo it afterwards, only set it again." It can set the old value again, switch a new product
+off or hide a new category; each is a new change with a new yes. A page or block that is published already: an Owner
+or Admin brings an earlier version back in the History tab of its editor in Stoily admin.
+
+Stoily keeps a history of its own: in Stoily admin an Owner or Admin sees the live changes made through an assistant
+(who, when and which tool, for 90 days) under System › Action Logs › AI Connector Activity. Kits before 3.47.1 also
+kept a record of every change in the store's repo, in `stoily/log/` and `stoily/state/`. Those files stay, and the
+assistants still read them for "what changed"; newer kits write none.
+
+When two people change the same thing from two Codespaces, nothing is lost, and the kit never merges
+a file: it settles its own records and store values by itself (re-reading the values from Stoily).
+For a file of your own that someone else changed on GitHub too, the kit pushes your version to a
+branch `conflict/<your login>-<UTC time>` on GitHub and changes nothing in your folder, and `save`
+stops with one line: "Someone else changed `<file1>`, `<file2>` at the same time — your version is
+kept on GitHub branch `<branch>`. …" The assistant passes the line on and says that you can keep working and
+should tell an admin. It never settles a clash by itself, auto mode too. Until an admin does, the
+store's main on GitHub waits: each later save, also the kit's own (see below), brings that ONE branch
+up to date instead (kit 3.58; before it, each save made a new branch).
+
+**For an admin (settling a clash):** open the store's repo on GitHub and merge the person's
+`conflict/<login>-*` branch into main with a normal merge commit, never a squash or a rebase (it holds
+the person's full history; where GitHub asks, pick which version of each named file to keep). Merge it
+also when you do not want their version: then keep the lines main has. Do not just delete it: their
+next change would make a new one. The person's next save goes through. (A second branch of the same
+person appears only when somebody else added a commit to the first one: merge both.)
+
+**Saving happens by itself (kit 3.58).** About 3 minutes after the last change in a store that was
+opened in a Codespace, the kit puts `stoily/` and `AGENTS.md` on GitHub, whichever chat or terminal
+made the change, also after the tab is closed, as long as the Codespace runs; what is left goes at the
+next start. It never publishes, never forces a push and never changes a file in your folder. Its
+commits are named `Saved by itself`. `save "<what>"` still works, and gives the work a good name.
+
+## Designs: the org's gallery
+
+An org can keep its page designs in a gallery repo ([GALLERY.md](../GALLERY.md) is the format: one
+directory per design). `sync` clones it into `<workbench>/gallery`; the assistant reads it and drives Stoily's
+tools, because Stoily itself never reads GitHub. Ask:
+
+- **"list designs"** — the gallery's designs (title, tags).
+- **"use design `<name>`"** — a new page from that design, rebuilt from Stoily primitives (layout only;
+  Stoily's design catalogue is empty, so the design's own style is not applied — the assistant says so).
+- **"save design `<name>`"** — writes the current page in the gallery format to `stoily/designs/<name>/`;
+  then YOU run `save --design <name>` in a terminal to validate it and push it to the gallery repo.
+
+Keeping several orgs' galleries in step with one private master gallery is the master owner's own
+GitHub Action in their own repo, not part of this kit.
+
+## Chat language (kit 3.24.0)
+
+Ask the assistant in the chat to reply in another language and it does, for that session; nothing is kept
+for the next one. It changes the chat only: never files, commit messages or the store's own language
+(that is "set the store language to …", a LIVE change that asks for its yes). Lines the kit gives
+word for word (the store card, the repo question) stay in English, and the commands you type stay
+English ("open a store", "done"). The kits 3.15.2–3.23 had a `language` program that kept a reply
+language for a Codespace; it is gone.
