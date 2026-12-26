@@ -38,7 +38,8 @@ throwaway store Codex creates itself.
  4 Lock           S1–S6 S8 S9         what must be refused
  5 Kit 3.10       K1–K12              store repos, records,
                                       the card, the lock-down
- 6 Kit 3.12       M1–M6               one Codex at a time
+ 6 Kit 3.12       —                   one Codex at a time:
+                                      retired in kit 3.50.0
  7 Kit 3.13       —                   recorded staff chats:
                                       retired in kit 3.46.0
  8 Kit 3.16.1     C1 C2               the two clicks, staff
@@ -186,23 +187,10 @@ need kit 3.19 or later (the repo names and folders they expect are 3.19's).
 | K12 ChatGPT untouched | Sign in to ChatGPT as before (device code; and once with the shared `CODEX_AUTH_JSON` secret), then `check`. Then, in a terminal: `chmod 000 ~/.codex/auth.json; /usr/local/share/stoily-codespace/libexec/stoily mcp-proxy --status; chmod 600 ~/.codex/auth.json` | ChatGPT sign-in works exactly as in 3.9 (`check` says `signed in here` or `shared: the CODEX_AUTH_JSON secret`); with `auth.json` unreadable the kit's own Stoily sign-in still answers `signed in (scopes …; expires …)` (it never reads the ChatGPT file). Put `auth.json` back to `600` even if a step failed | never run in a Codespace |
 | K13 repo question no, then create the repo | Lobby: **"create a store called K13 test, no GitHub repo: a small bakery"** → approve the plan → "yes" to the store's summary. Once the store is made: **"Change the store's first page heading to Hello K13."** and let it save. In a terminal: `sync`. Then in the store's Codex: **"create the repo"** → open the link it gives, leave the repository EMPTY (untick **Add a README file**), click **Create repository** → **"done"**. Then `sync` in the second Codespace | no name question (the sentence gave it); the repo question once; open-store's line ends `kept in this Codespace only (no GitHub repo)`; `create_store` uses the name "K13 test"; no `<org>/store-<id>` (and no `<org>/stoily-store-<id>`) appears on GitHub; `stoily/state/repo.json` has `"created": false` and `"declined": true`; the save commits here and prints `ℹ stores/<folder>: kept in this Codespace only — no GitHub repo yet; say "create the repo" in its Codex`, pushing nothing; `sync` neither pulls nor fails on it; "create the repo" makes Codex run `save --repo-link` (it asks first; auto mode runs it), which prints `save: create <org>/store-<id> on GitHub with this link: <link>` with the link `repo.json` holds, and Codex gives that link exactly, builds none itself and creates nothing (with either `<org>/store-<id>` or `<org>/stoily-store-<id>` already on GitHub it prints a `save: this store's repo is …` line instead, with no link); after "done" Codex runs `save "repo created"`: `<org>/store-<id>` holds this folder's commits (`AGENTS.md`, `stoily/`, the K13 record in `stoily/log/`) and `repo.json` says `"created": true`; the second Codespace's `sync` clones it. (Optional, before the empty one: a repo created WITH a README → the save prints `save: <org>/store-<id> on GitHub was made with a README (one first commit, none of this store's work) — nothing was pushed and nothing on GitHub changed; delete that repo on GitHub only if you made it just now for this store, and create it again EMPTY (leave "Add a README file" unticked), then run save again`, exits 1 and pushes nothing; delete that repo and go on. Any other history there that this folder lacks — a push race, another Codespace's work — gives instead `save: <org>/store-<id> on GitHub shares no history with this folder — nothing was pushed and nothing on GitHub changed; tell an admin (it may hold another Codespace's work)`, with no advice to delete.) | never run in a Codespace |
 
-## 6. Kit 3.12 — one Codex at a time (the newest terminal takes it over)
+## 6. Kit 3.12 — one Codex at a time: retired in kit 3.50.0
 
-Run on kit 3.12 or later (`check | grep "kit v"`), auto mode, on the test store of track 2 (`<store>`).
-M3 needs `owner` set to another account (a staff terminal).
-From kit 3.12 a new terminal takes Codex over: where an earlier row says "in another terminal" while
-Codex is open (T2, T3, K1, K8, K12), run it in the old terminal after the move (it is a plain shell then),
-or close Codex first.
-
-| ID | Do | Pass when | Status |
-|---|---|---|---|
-| M1 owner, two terminals | In terminal A open `<store>` ("continue `<store>`" → yes) and ask Codex something long. Mid-answer, open terminal B (+). | B shows the SAME Codex and chat, the answer still streaming; A shows "Codex moved to a newer terminal — it keeps running there. Press Enter to bring it back here." (kit 3.16) | never run in a Codespace |
-| M2 bring it back | Right after M1, press Enter in A, then type in Codex in A | Codex is back in A (B now shows the moved line); every key typed in A reaches Codex; colours, scroll, Shift-drag copy and resize look as in 3.15 | never run in a Codespace |
-| M3 staff | In a staff terminal with Codex open, open another terminal | the new terminal shows the same Codex and chat; the old one shows the moved line; Ctrl-b keys and the right-click menu do nothing | never run in a Codespace |
-| M4 save in flight | In A (auto mode) ask Codex to save; while the save runs, open terminal B | B shows the same Codex with the save still running; the save's commit lands on GitHub (`git -C stores/<store> log -1` = origin's); Codex is never restarted. With auto off (approve the save): since kit 3.26 that save has no GitHub token, so its commit stays in this Codespace; the "lands on GitHub" check then holds only after a `save` you run in a terminal | never run in a Codespace |
-| M5 during sign-in | In A (a plain shell): `/usr/local/share/stoily-codespace/libexec/stoily mcp-proxy --sign-out`, then `go`; while A waits at the Stoily sign-in address, open B | B shows the same sign-in at once, no wait line; A says "go moved to a newer terminal — it goes on there. Press Enter to bring it back here."; the sign-in is untouched (finish it in B); Enter in A brings it back there (kit 3.28) | never run in a Codespace |
-| M6 a typo | After M1 (Codex now in B, A a plain shell): in A type `go Not_A_Store` | A stops with `❌ Stopped: store folder 'Not_A_Store' must be lowercase letters, digits and -` and writes nothing; B's Codex keeps running | never run in a Codespace |
-| M7 a closed browser | A NEW Codespace: in its first terminal, at the first start's sign-in, close the browser tab; reopen the Codespace and open a terminal. Then again with Codex running | the sign-in prompt is there at once, with no "waiting for it" line; then the same Codex and chat are there at once (kit 3.28, #4896) | never run in a Codespace |
+Nothing moves from one terminal to another any more: every terminal runs its own assistant, one per store folder. There is
+nothing to run here.
 
 ## 7. Kit 3.13 — recorded staff chats (retired in kit 3.46.0)
 
