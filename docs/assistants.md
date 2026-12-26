@@ -8,11 +8,20 @@ assistant](../README.md#which-assistant).
 
 - They work on Stoily stores only: anything else gets one line, `I only work on Stoily stores here.`, and what they
   can do. Page changes are drafts, and before each LIVE change they say what will change and wait for your yes in the
-  chat. An assistant keeps these by its rules: a strong default, not a wall.
+  chat (for some shop settings: for a sentence you type). An assistant keeps these by its rules: a strong default, not a
+  wall.
 - They reach Stoily only through the kit's own `stoily` program, with the Codespace's one Stoily sign-in, which they
   never see ([Sign-ins](sign-ins.md)). The program refuses any call that names another store than the one the chat is
   on: the answer starts `stoily-kit refused`, and the call never reaches Stoily.
 - None of them changes domains, DNS or members.
+- **A side chat can write in the folder of every store.** It starts in the main folder, which holds them all. The kit keeps
+  its Stoily calls and the kit's programs to the one store the chat is on, but not the files: there only the assistant's
+  rules hold it in that store's folder. (Claude's commands cannot write there; its editing tool can.) `save` from that chat
+  sends the open store's folder only. The automatic save looks at every store that was opened in this Codespace, so a file
+  put into the wrong one goes to that store's repo.
+- **A side chat runs the kit's programs without a question,** whatever `auto` says: `save`, `shots`, `photos`,
+  `upload-images`, `site-check`, `fetch-site` and `drive` (`drive` refuses where auto mode is off). Not GitHub Copilot's
+  chat: it runs none of them.
 - A side chat can open a store (`open <store>`), not create one, and it cannot publish: you do both in Stoily admin.
 - Their versions come with the kit, each one tested with it. Nothing updates itself, and a new version arrives with a
   kit update.
@@ -22,6 +31,8 @@ assistant](../README.md#which-assistant).
 | | Antigravity | Claude | Codex | GitHub Copilot |
 |---|---|---|---|---|
 | A side chat signs you in to Stoily and opens a store for the first time | yes | yes | yes | no: do that in one of the other three |
+| Runs the kit's programs (`save`, `photos`, `shots`, …) in its side chat, and starts the automatic save | yes | yes | yes | no |
+| Makes or copies a picture file (a logo, your own photo) in its side chat | yes | no, in the terminal neither | yes | no |
 | Reads the org's [add-on](org-settings.md#org-add-on-addonrepo) | yes | not yet | yes | yes |
 | Takes a brief in the terminal (`go -b`) | no | no | yes | no |
 | Creates a store, and publishes a store before its launch, when `go` started it in a terminal | no | no | yes | no |
@@ -60,7 +71,9 @@ assistants, not on the person at the keyboard.
 
 - **The sign-in** is a ChatGPT account, your own or one the org shares ([a shared
   login](sign-ins.md#sign-ins-chatgpt-and-stoily)). The side chat and `codex` in the terminal use the same one. With a
-  shared login, never click **Sign out** in the side chat: it signs this Codespace out until the next start.
+  shared login, never click **Sign out** in the side chat: it signs this Codespace out until the next start. In a
+  Codespace made before kit 3.48.0 and not fully rebuilt since, it can end the shared login for every member of the org.
+  The kit does not install the side chat there, so this is about one that somebody added by hand.
 - **Only a Codex that `go` started in a terminal** creates a store ([A new store](stores.md#a-new-store)), publishes a store
   before its launch (`publish_all_drafts`), and takes a brief (`go -b`). It also has [auto
   mode](terminal.md#auto-mode-on-by-default).
@@ -68,7 +81,8 @@ assistants, not on the person at the keyboard.
 ### How Codex is locked down
 
 The kit re-applies Codex's config on every
-start: its sandbox lets it WRITE files only inside the folder it was started in, its shell has no
+start: its sandbox lets it WRITE files only inside the folder it was started in (a side chat starts in the main folder,
+so in every store's folder: [What the lock does NOT do](#what-the-lock-does-not-do)), its shell has no
 network (so on its own it cannot push, download or install) and none of the Codespace's secrets (the
 commands it runs get only `PATH`, `HOME`, the locale and Codex's few other core variables:
 `/etc/codex/managed_config.toml`), its web search reads only OpenAI's
@@ -221,18 +235,26 @@ The honest limits — this is a lock on Codex, not on the person at the keyboard
   itself asks (a click) only before `create_store` and `publish_all_drafts`. The other LIVE tools
   (store settings and language, categories, products, prices, product images, the logo, `create_image_upload`,
   `upload_image`, …) and every draft tool run with no Codex click: the only gate before a LIVE one is
-  your yes in the chat, which Codex keeps by its rules, not by code. Text that steers Codex (a fetched
+  your yes in the chat, which Codex keeps by its rules, not by code. (For some shop settings, and for publishing on a
+  newer Stoily, Stoily itself asks for a sentence you type.) Text that steers Codex (a fetched
   page, `source/`, `stoily/inputs/`, a tool answer) can therefore become a LIVE price, setting, logo or
   upload. Under `codex exec` those would run too (the rules call no live tool there: nobody can give
   the yes). What stays enforced: the click before creating a store and publishing, the tool allow-list,
   the kit's per-call store check (one store per folder; the lobby only lists stores and shows a card),
   the locked settings, and Stoily's own limits (publishing
   only a store before its launch; the daily upload quota).
-- **Codex never starts in the workbench itself** (it holds every store folder): with no store open
+- **A Codex that `go` starts never works in the main folder** (it holds every store folder): with no store open
   yet (`go` or `work` with no store) it starts in an empty `~/stoily-lobby`, where it can only list
-  your stores and show a store's card. Do not start `codex` by hand in the workbench folder.
+  your stores and show a store's card.
+- **The side chat, and a `codex` you type in the main folder, do start there.** The sandbox then lets its commands write
+  in EVERY store's folder; only the rules keep it in the store the chat opened. The Stoily calls and the kit's programs
+  stay on that one store.
+- **A side chat runs the kit's PROGRAMS with no question, whatever `auto` says.** `save`, `photos`, `upload-images`,
+  `site-check`, `shots`, `fetch-site` and `drive` run outside the sandbox, with their network and the Codespace's GitHub
+  access, for the store the chat opened. So a chat that was misled can send that store's own files out, or call up any
+  public web address, and nobody is asked first. `"auto": "off"` stops only `drive` there.
 - **Auto mode (on by default; `"auto": "off"` turns it off) removes the human check on the kit's
-  PROGRAMS.** Everything above about reading the command line before you approve stops applying to
+  PROGRAMS in a terminal too.** Everything above about reading the command line before you approve stops applying to
   them: Codex asks `go` for them instead of you, and `go` runs them (`save`, `photos`,
   `upload-images`, `site-check`, `fetch-site`, `shots` and (kit 3.27) `drive` in a store folder; only
   `open-store` (or its older name `new-client`) and `move` in the lobby) with their network
@@ -261,7 +283,8 @@ assistants](org-settings.md#the-orgs-ai-assistants-agents)).
 
 - **Copilot Chat in VS Code** works on one store in each chat, and only on a store that has a folder in this Codespace.
   Sign in to Stoily, and open a store for the first time, in an Antigravity, Claude or Codex side chat (or with `go`).
-  It creates no store and publishes nothing.
+  It creates no store and publishes nothing. It runs none of the kit's programs and does not start the automatic save: its
+  work goes to GitHub once you open a chat with one of the other three, type `go`, or start the Codespace again.
 - **Copilot needs, for every member who uses it,** a Copilot plan or seat on their own GitHub account
   (Copilot Pro, or a seat the org owner assigns from Copilot Business or Enterprise) **and** the org's
   "Copilot CLI" policy turned on (the org owner turns it on in GitHub → Settings → Copilot). The kit
