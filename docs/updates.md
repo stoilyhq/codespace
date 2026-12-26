@@ -95,5 +95,5 @@ Feature options) in `stoily.json`, commit, then Actions → stoily-update → **
 each Codespace: `git -C /workspaces/codespace checkout -- groups.txt` first (kit 1's `go` edited it
 without committing, and that local edit would stop the `git pull`), then `git pull` + Rebuild
 container. Delete `groups.txt` from the repo only after EVERY Codespace of the org has been rebuilt
-(a kit-1 Codespace still reads it); until then `check` shows a ⚠ for it. Old `tmux -L <group>`
+(a kit-1 Codespace still reads it; a newer kit does not look at it). Old `tmux -L <group>`
 servers die with the Rebuild; `work` opens the one session `stoily`.

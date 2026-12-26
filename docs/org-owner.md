@@ -10,11 +10,11 @@ separation you want: there is one Codespace setup per org, no groups inside it).
 private repo **`<org>/codespace`**, made once from this repo with **Use this template**; every
 Codespace of the org is created from THAT repo, never from `stoilyhq/codespace` (a Codespace can only
 be given write access to repos of its own repo's owner). Inside a Codespace that repo's clone is
-called the **workbench** (`/workspaces/codespace`). Every `<org>/store-<storeId>` repo (and
-every older `<org>/stoily-store-<storeId>` or `<org>/client-<name>` repo) the Codespace can see is a store:
-there is no list to keep. Keep them in a GitHub **organization**: for a personal account GitHub lists
-only its PUBLIC repos, so a private store repo there is found only once cloned (opened in that
-Codespace), and `check` says so.
+called the **workbench** (`/workspaces/codespace`). Every `<org>/store-<storeId>` repo the Codespace can see is a
+store: there is no list to keep. (A repo named `client-…` or `stoily-store-…` is
+[a store with an older name](stores.md#a-store-with-an-older-name-on-github), and is only warned about.) Keep the repos
+in a GitHub **organization**: for a personal account GitHub lists only its PUBLIC repos, so a private
+store repo there is found only once cloned (opened in that Codespace), and `check` says so.
 
 ```
  stoilyhq/codespace ── Use this template (once) ──▶ <org>/codespace (private)

@@ -63,10 +63,10 @@
   cannot change an existing Codespace's timeout). `go` keeps the
   Codespace awake only while the assistant it opened is working (Codex only with auto mode on, the default). An org-wide idle
   policy needs a paid plan.
-- **Every store of the org is in every Codespace of the org** (each `<org>/store-*` and older
-  `<org>/stoily-store-*` or `<org>/client-*` repo it can see; a store kept in one Codespace only is in that
-  one alone). To keep merchants apart, use separate orgs: inside one org there is no per-store
-  separation. A member's own GitHub permissions decide which store repos their Codespace can see and
+- **Every store of the org is in every Codespace of the org** (each `<org>/store-<storeId>` repo it can see; a
+  store kept in one Codespace only is in that one alone, and one
+  [with an older name on GitHub](stores.md#a-store-with-an-older-name-on-github) comes into no new Codespace). To keep
+  merchants apart, use separate orgs: inside one org there is no per-store separation. A member's own GitHub permissions decide which store repos their Codespace can see and
   push: with a repo service, the org's `stores` team has write on every store repo it made or
   adopted, so a member of `stores` reaches all of them; a plain member (not in `stores`) gets none
   made and reaches only a repo they were given access to — ask your org owner to add you to the
