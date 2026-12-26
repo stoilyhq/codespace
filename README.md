@@ -361,8 +361,8 @@ Codespace), and `check` says so.
 5. Nothing to type in the terminal. The first terminal signs you in to Stoily as **Stoily Codespace** (open the link it prints, check
    that the page shows the terminal's code, sign in, tick **"All my stores, including future ones"**
    and approve: the terminal finishes by itself — see [Sign-ins](#sign-ins-chatgpt-and-stoily)), checks
-   the Codespace, then lists the assistants. Pick one there, or open its side chat in VS Code
-   ([Which assistant](#which-assistant)). This works the same for any GitHub account, the `owner` or not.
+   the Codespace, then shows the list of assistants, or opens the one assistant you are already signed in
+   to. Pick one there, or open its side chat in VS Code ([Which assistant](#which-assistant)). This works the same for any GitHub account, the `owner` or not.
    - No store open yet? Say **"open a store"** in the chat (the older "set up a client" still works).
      It lists your Stoily stores by number; answer with the number, the name or the domain. You see that store's card
      — its name, every domain, your role, the end of its id — and asks **"Is this the store? Say yes
@@ -611,13 +611,13 @@ Antigravity, Claude and Codex come with the kit in every org, as equals. `agents
   ([Updates and versions](#updates-and-versions) says how a new kit reaches a Codespace). The measurements with a
   Copilot seat are [TESTING.md](TESTING.md) track 13.
 - **Which one opens.** Side chats: the one you click. In a terminal: the one you name (`agy`, `claude`, `codex`,
-  or its row in the list a new terminal shows). A plain `go` opens the one you used last, while you are still
-  signed in there; else the only one you are signed in to; else it shows the list and asks. It never puts one
+  or its row in the list a new terminal shows). A plain `go` opens the one you last picked in that list or with
+  `go --agent`, while you are still signed in there; else the only one you are signed in to; else it shows the list and asks. It never puts one
   assistant in another's place: one that cannot open says why in one line (`⛔ <why>`) and nothing opens.
   Copilot cannot open with a brief (`go -b`: those are Codex's), in a store folder that has no store yet
   (only Codex can create one from a folder), in a folder that lies inside another repository or still holds an
   AI assistant's own config (below), or before it is installed: the first time, `go` waits for its install (at
-  most 10 minutes).
+  most 15 minutes).
 - **A `go` typed in a store folder opens that store**, as `go <store folder>` would.
 - **The kit starts Copilot only where the org lists it.** Its one way to start Copilot is the kit's
   `copilot` command (`go` runs the same start); in an org that does not list Copilot it says `Copilot is
