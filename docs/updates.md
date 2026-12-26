@@ -10,9 +10,11 @@ newest release of that major, so fixes reach every org with no change on your si
 
 **Kit 3.18 and later update themselves.** At each start (Codespaces menu → Stop, then open it again;
 GitHub's idle stop counts too) the kit looks for a newer release of its major, downloads and checks it
-in the background, and switches to it when no Codex and no kit program runs (an open side chat runs one). Otherwise
-it waits for the next start, or for a moment when none of them runs, so the new kit can come only after the SECOND
-start following a release (the first one downloads it while you work). No rebuild; `check` shows where it is:
+in the background, and then switches to it by itself, also while a side chat is open (kit 3.63.0). That chat goes on in the
+version it began with; a new chat has the new one (in Antigravity: after the window is loaded again). An assistant that
+runs in a terminal still holds the switch back, and so does a chat that already saw one update since the last start:
+then the new kit comes when they are closed, or at the next start, and the assistant (not Copilot) says once that you can stop the
+Codespace and open it again. No rebuild; `check` shows where it is:
 
 - `kit v<new> is live (…; previous v<old>)`: done (the next new terminal also says so once).
 - `kit v<new> is downloaded; it applies at the next start, or at a go once nothing else of the kit runs`: downloaded
