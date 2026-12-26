@@ -116,15 +116,16 @@ terminal:
 | The Codespace starts | `A store here has an older name on GitHub, so it is not brought up to date and not saved to GitHub. Your files stay as they are in this Codespace: do not delete it. Ask your Stoily contact to move the store.` |
 | Your work would be saved | `Not saved to GitHub: this store has an older name there. Your latest work is only in this Codespace: do not delete it. Ask your Stoily contact to move the store.` |
 | You open a store that is not in this Codespace yet | `This store is on GitHub under an older name, so it was not opened. Nothing was made or changed. Ask your Stoily contact to move the store.` |
-| The Codespace starts, and such a store is not in it | `A store on GitHub has an older name, so it is not in this Codespace. Nothing was changed. Ask your Stoily contact to look.` |
+| You have just made a new store in the chat | `Your store is made, but you cannot work on it here yet, because of an older name on GitHub. Nothing was changed here. Ask your Stoily contact to move the store.` |
+| The Codespace starts, and such a store is not in it (you read this once, not at every start) | `A store on GitHub has an older name, so it is not in this Codespace. Nothing was changed. Ask your Stoily contact to look.` |
 
 **What it means:**
 
 - **Nothing is lost.** The shop itself is in Stoily and runs as before. Your files are where they were: in this
   Codespace, or on GitHub.
 - **Do not delete this Codespace.** Your latest work on this store may be in no other place.
-- **You can still open the store and work in the chat.** New photos, files or pages from a link, and the check of the
-  finished shop wait until the store is moved.
+- **You can still open a store that is here and work in the chat.** Only one that you have just made has to wait. New
+  photos, files or pages from a link, and the check of the finished shop wait until the store is moved.
 - **Ask your Stoily contact.** They give the store its right name. You do not have to do anything on GitHub.
 
 #### For staff: give the store its right name
@@ -136,7 +137,9 @@ A store's repo is `<org>/store-<storeId>`. The older names are `<org>/stoily-sto
 `for staff, the stores of the row above: stores/<folder>: <org>/<repo> — the kit reads only <org>/store-<storeId>`.
 
 1. **On GitHub:** an org owner renames the repo to `store-<storeId>`. The store id is in the older name, or in the
-   repo's `AGENTS.md`, line `STORE_ID:`.
+   `AGENTS.md` of the repo or the folder, line `STORE_ID:`. A folder that a kit 3.15 to 3.18 kept in the Codespace only
+   never had a repo, so there is nothing to rename: an org owner makes an empty private repo `store-<storeId>` instead
+   (**Add a README file** unticked), and the next steps are the same.
 2. **In each Codespace that has a folder of the store,** give the folder the new address:
    `git -C stores/<folder> remote set-url origin https://github.com/<org>/store-<storeId>.git`
 3. **In the same folder,** commit and push what is not on GitHub yet. Look on GitHub that it is there.
@@ -150,4 +153,9 @@ and the warning.
 not say which store it is, so opening the store gives no warning there: the kit takes it for a store with no repo yet,
 and an org's repo service then makes a new, empty one.
 
-Every repo of the org with such a name gets the warning, also one that is no store.
+Every repo of the org with such a name gets the warning, also one that is no store. How often it comes:
+
+- **At every start:** for a folder here that names a store (`STORE_ID` in its `AGENTS.md`).
+- **Once per Codespace:** for a repo with no folder here, and for a folder that names no store. It comes once more when
+  the list of these changes.
+- **Every time:** for all of them, in a `sync` or `check` typed by hand.
