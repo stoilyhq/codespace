@@ -2,8 +2,8 @@
   // The Stoily Codespace TEMPLATE. In your org's copy this file is GENERATED: the updater
   // (.github/workflows/stoily-update.yml) renders it from this template + your .devcontainer/stoily.json
   // (the org, owner, maxHours, galleryRepo)
-  // — edit stoily.json, never this file. Everything else (Codex, its locked config, the rules, the
-  // programs go/work/save/sync/open-store/move/language/check and the helpers) comes from the stoily Feature, pulled again on every
+  // — edit stoily.json, never this file. Everything else (the assistants, their locked settings, the rules, the
+  // programs go/work/save/sync/open-store/move/check and the helpers) comes from the stoily Feature, pulled again on every
   // Codespace creation and every Rebuild container:
   // ":3" = the newest 3.x, never a breaking change. See https://github.com/stoilyhq/codespace
   "name": "Stoily Codespace",
@@ -20,7 +20,7 @@
       "galleryRepo": ""
     }
   },
-  // The smallest Codespace (2 cores / 8 GB): Codex + tmux need no more.
+  // The smallest Codespace (2 cores / 8 GB): the assistants need no more.
   "hostRequirements": { "cpus": 2, "memory": "8gb", "storage": "32gb" },
   "customizations": {
     "codespaces": {
