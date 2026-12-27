@@ -67,8 +67,9 @@ A change that needs a new major or a new setting comes with a new **template**, 
 Codex and GitHub Copilot, and nothing else updates them.
 
 **A security update cannot wait.** This repo's `min-version` file names the oldest kit that may still open an
-assistant from `go`. An older one installs the new kit first (`security update: the new kit is installing (up to 3
-minutes)…`), or asks for a Full Rebuild where it cannot.
+assistant from `go`. An older one installs the new kit first and says `A safety update is being installed (up to 3
+minutes)…`. When the new kit is still not in place after that, `go` says `A safety update is needed first. Stop this
+Codespace and open it again.` Where a kit cannot install itself at all, it asks for a Full Rebuild.
 
 ## Older Codespaces
 
@@ -95,5 +96,5 @@ Feature options) in `stoily.json`, commit, then Actions → stoily-update → **
 each Codespace: `git -C /workspaces/codespace checkout -- groups.txt` first (kit 1's `go` edited it
 without committing, and that local edit would stop the `git pull`), then `git pull` + Rebuild
 container. Delete `groups.txt` from the repo only after EVERY Codespace of the org has been rebuilt
-(a kit-1 Codespace still reads it); until then `check` shows a ⚠ for it. Old `tmux -L <group>`
+(a kit-1 Codespace still reads it; a newer kit does not look at it). Old `tmux -L <group>`
 servers die with the Rebuild; `work` opens the one session `stoily`.

@@ -23,7 +23,7 @@ options in `devcontainer.json` (never edit that file: the next render replaces i
 | Option | Default | Meaning |
 |---|---|---|
 | `org` | (required) | GitHub org of the store repos; the updater also writes the `<org>/*` Codespaces grant from it (`check` fails if the two ever differ). `YOUR-ORG` is refused. |
-| `clientPrefix` | (none) | Retired: leave it out. No store is named by it since kit 3.15 (a new store gets `<org>/store-<storeId>`), and `client-<name>` and `stoily-store-<storeId>` repos are recognised without it. An org that still sends it keeps working: a non-default value only says which older `<org>/<clientPrefix><name>` repos to read. |
+| `clientPrefix` | (none) | Retired: leave it out. A store's repo is `<org>/store-<storeId>`, whatever it says. An org that still sends it keeps working. What is left of it (kit 3.66.0): with a value other than `client-`, a repo named `<org>/<clientPrefix>…` counts as [a store with an older name](stores.md#a-store-with-an-older-name-on-github) too, and gets the same warning as `client-…` and `stoily-store-…`. No such repo is opened, saved to or made. |
 | `owner` | `""` | GitHub login of the org owner. Every terminal is the same for everyone; in a Codespace of any other account, the end of an assistant started from the terminal's list also saves the store to GitHub and counts toward `maxHours` ([Members' Codespaces](org-owner.md#members-codespaces)). Empty = no one is counted. Optional: nothing needs it set. |
 | `maxHours` | `""` | Soft daily cap (whole hours, UTC day) on the assistants a member starts from the terminal's list. Side chats are not counted. Empty = none. |
 | `galleryRepo` | `""` | The org's design gallery ([GALLERY.md](../GALLERY.md)), cloned into `<workbench>/gallery` by `sync` when it exists and this Codespace can read it (otherwise skipped without a word). Empty = `<org>/gallery`; a repo name in the org, or `owner/name`. |
@@ -210,10 +210,11 @@ needs one: SEO, a country's shop conventions …) into `~/.agents/skills`. A sam
 - **When it cannot be read, the assistants still start.** Setup (and `go`'s first step) prints at most one
   ℹ line (a ⚠ line may also name a skill it could not install or move), and they start on the Stoily
   rules alone; it is never a stop:
-  `ℹ org add-on <key>: skipped — <why>; Codex runs on the Stoily rules alone`
+  `ℹ org add-on <key>: skipped — <why>; the assistants run on the Stoily rules alone`
   — `<why>` is, for example, `GitHub answers "not found" with this Codespace's token (no such repo or
-  ref, or a private repo of another account)`, `the repo or ref holds no commit`, `"addonRepo" is not
-  owner/name or owner/name@ref` (the key printed as `(not valid)`), or the first rule a file breaks,
+  ref, or a private repo of another account)` (for a repo of your own org it says instead that there is no such repo or
+  ref, or that this Codespace's GitHub access does not cover the org's repos, and what to click),
+  `the repo or ref holds no commit`, `"addonRepo" is not owner/name or owner/name@ref` (the key printed as `(not valid)`), or the first rule a file breaks,
   `<path>[:<line>]: <finding>`. When only GitHub failed (no answer in time, busy, the token refused, no
   token at this start, the org's `stoily.json` could not be read) and the kit has a good copy of the same
   key, it uses that copy:

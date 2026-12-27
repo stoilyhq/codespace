@@ -10,11 +10,11 @@ separation you want: there is one Codespace setup per org, no groups inside it).
 private repo **`<org>/codespace`**, made once from this repo with **Use this template**; every
 Codespace of the org is created from THAT repo, never from `stoilyhq/codespace` (a Codespace can only
 be given write access to repos of its own repo's owner). Inside a Codespace that repo's clone is
-called the **workbench** (`/workspaces/codespace`). Every `<org>/store-<storeId>` repo (and
-every older `<org>/stoily-store-<storeId>` or `<org>/client-<name>` repo) the Codespace can see is a store:
-there is no list to keep. Keep them in a GitHub **organization**: for a personal account GitHub lists
-only its PUBLIC repos, so a private store repo there is found only once cloned (opened in that
-Codespace), and `check` says so.
+called the **workbench** (`/workspaces/codespace`). Every `<org>/store-<storeId>` repo the Codespace can see is a
+store: there is no list to keep. (A repo named `client-…` or `stoily-store-…` is
+[a store with an older name](stores.md#a-store-with-an-older-name-on-github), and is only warned about.) Keep the repos
+in a GitHub **organization**: for a personal account GitHub lists only its PUBLIC repos, so a private
+store repo there is found only once cloned (opened in that Codespace), and `check` says so.
 
 ```
  stoilyhq/codespace ── Use this template (once) ──▶ <org>/codespace (private)
@@ -209,11 +209,11 @@ stopped ones still bill storage until deleted.
 
 ## Members' Codespaces
 
-A member's terminal is the same as the owner's: the list, any assistant, the plain shell. When the Feature's
+A member's terminal is the same as the owner's: the list, any assistant, the command line. When the Feature's
 `owner` option names a GitHub login, two things are added in the Codespace of every other account, at the end
 of an assistant started from the list: a store folder is saved to GitHub (`save`), and the minutes count
 toward the day's `maxHours`. Past that cap a pick says `daily limit reached` and nothing opens until the
-next UTC day. It is a soft cap: a side chat, or a command typed in the plain shell, is not counted. The walls
+next UTC day. It is a soft cap: a side chat, or a command typed in the terminal, is not counted. The walls
 that hold are GitHub's permissions (write on the `<org>/*` repos the person may write, never more) and each
 person's role in Stoily; the hard cap on cost is the billing one (see [Billing](#billing-who-pays-for-a-codespace)). Org policies (idle timeout,
 retention, machine types) need a paid GitHub plan.

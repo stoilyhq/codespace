@@ -1,7 +1,8 @@
 # Stores and their GitHub repos
 
-How a store comes into a Codespace, where its work is kept, and what happens to older repos. "The lobby" on this page
-is a Codex that `go` started in a terminal with no store open.
+How a store comes into a Codespace, where its work is kept, and what to do when a store
+[has an older name on GitHub](#a-store-with-an-older-name-on-github). "The lobby" on this page is a Codex that `go`
+started in a terminal with no store open.
 
 ## A new store
 
@@ -23,8 +24,7 @@ tick the box this time. Only a Codex that `go` started can also make the store i
    which needs you to be an owner or in `stores` — [The org's repo service](org-owner.md#the-orgs-repo-service-kit-322)),
    and every Codespace of the org clones it at its next `sync`; "no GitHub repo" keeps the store's work in this
    Codespace only (below). (The assistant reads every page of `list_stores` by itself, 100 stores a page.) A store that
-   already has a repo (`store-<storeId>` or `stoily-store-<storeId>` on GitHub, or a `client-<name>` folder
-   already cloned here) is opened as it is: no question, never a second repo. With
+   already has its repo, `<org>/store-<storeId>`, is opened as it is: no question, never a second repo. With
    `"auto": "off"`, in a terminal: `codex exec "call list_stores"` → the store id and its main domain
    → `open-store <storeId> <host>` (its repo by default; `--repo no` keeps it here only).
 
@@ -49,26 +49,23 @@ here and says so in one ℹ line,
 `sync` leaves it alone, and the org's other Codespaces do not see it.
 
 To add the repo later, say **"create the repo"** in that store's chat. The assistant never builds the link
-itself: it runs `save --repo-link` (in a terminal with auto mode off it asks you first), which checks GitHub for both
-of the store's repo names and the folder's own repo again, saves nothing, and prints ONE line that
-it passes on:
-- none of them exists → `save: create <org>/<repo> on GitHub with this link: <link>`, the link the
-  kit stored when the store was opened (never rewritten; `<repo>` is the repo the folder's origin
-  names). Open it, leave the repository EMPTY (untick **Add a README file**), click **Create
-  repository**, then say "done": the assistant runs `save "repo created"`, which sends the work there, and
+itself: it runs `save --repo-link` (in a terminal with auto mode off it asks you first), which checks GitHub for the
+store's repo again, saves nothing, and prints ONE line that it passes on:
+- there is none → `save: create <org>/<repo> on GitHub with this link: <link>`, the link the
+  kit stored when the store was opened (never rewritten; `<repo>` is `store-<storeId>`). Open it, leave the
+  repository EMPTY (untick **Add a README file**), click **Create repository**, then say "done": the assistant runs `save "repo created"`, which sends the work there, and
   every Codespace of the org picks the store up at its next `sync`;
-- the folder's own repo exists already →
+- the repo exists already →
   `save: this store's repo is <org>/<repo> — it is on GitHub now: save "repo created" sends this folder's work there`
   (no link);
-- the store's OTHER name exists → `save: this store's repo is <org>/<other> — this folder's origin is <org>/<repo>: no link; tell an admin`;
+- it is on GitHub, but only under an older name →
+  `save: This store is on GitHub under an older name, so it was not opened. Nothing was made or changed. Ask your Stoily contact to move the store.`
+  (no link; [what that means](#a-store-with-an-older-name-on-github));
+- the folder is linked to the repo of another store →
+  `save: this store's repo is <org>/<other> — this folder's origin is <org>/<repo>: no link; tell an admin`;
 - GitHub could not be checked → `save: could not check GitHub for <org>/<name> (<why>) — nothing was created; try again`;
 - a store that has its repo already → `save: this store's repo is <org>/<repo> — nothing to create`.
 
-The first save into a repo made that way checks the store's other name once more: when it is a
-different repo, `save` stops, pushes nothing and says
-`save: <org>/store-<storeId> and <org>/stoily-store-<storeId> are two repos for the same store — nothing was changed; tell an admin which one to keep`;
-when GitHub cannot say, it says
-`save: could not check GitHub for <org>/<name> (<why>) — nothing saved; run save again`.
 A repo made with a README is refused by `save`, which prints
 `save: <org>/<repo> on GitHub was made with a README (one first commit, none of this store's work) — nothing was pushed and nothing on GitHub changed; delete that repo on GitHub only if you made it just now for this store, and create it again EMPTY (leave "Add a README file" unticked), then run save again`.
 Any other history GitHub's repo has that this folder lacks (another Codespace's work, a push that
@@ -107,46 +104,76 @@ never picks a pending folder by itself: name it), or, with no brief of your own,
 On the way it does its research (web search), then `create_store`, catalog, photos, logo, theme, settings, pages and
 menus, and at the end `publish_all_drafts` (asks first; only before the store's launch) and `site-check`.
 
-### Older store repos
+### A store with an older name on GitHub
 
-Repos with an older name keep working as they are. They open, save and upload as before:
+A few stores still have the name on GitHub that Stoily gave them long ago. Since kit 3.66.0 such a store is not kept up
+to date with GitHub any more, and nothing of it is saved there. You see one of these sentences, in a chat or in a
+terminal:
 
-- `<org>/stoily-store-<storeId>` (kit 3.15 to 3.18), cloned into `stores/<storeId>/`;
-- `<org>/client-<name>` (before kit 3.10), cloned into `stores/<name>/`.
+| When | What you read |
+|---|---|
+| You open the store | `This store has an older name on GitHub, so it is not brought up to date and not saved to GitHub. Your files stay as they are in this Codespace: do not delete it. Ask your Stoily contact to move the store.` |
+| The Codespace starts | `A store here has an older name on GitHub, so it is not brought up to date and not saved to GitHub. Your files stay as they are in this Codespace: do not delete it. Ask your Stoily contact to move the store.` |
+| Your work would be saved | `Not saved to GitHub: this store has an older name there. Your latest work is only in this Codespace: do not delete it. Ask your Stoily contact to move the store.` |
+| You open a store that is not in this Codespace yet | `This store is on GitHub under an older name, so it was not opened. Nothing was made or changed. Ask your Stoily contact to move the store.` |
+| You have just made a new store in the chat | `Your store is made, but you cannot work on it here yet, because of an older name on GitHub. Nothing was changed here. Ask your Stoily contact to move the store.` |
+| The Codespace starts, and such a store is not in it (you read this once, not at every start) | `A store on GitHub has an older name, so it is not in this Codespace. Nothing was changed. Ask your Stoily contact to look.` |
 
-Kits 3.10 to 3.14 already used today's name, `<org>/store-<storeId>`.
+**What it means:**
 
-Before it creates anything the kit checks GitHub for `<org>/store-<storeId>`, then
-`<org>/stoily-store-<storeId>`, and checks THIS Codespace for an already-cloned `client-<name>`
-folder of that store, and adopts the one it finds, never making a second repo (a `client-<name>`
-repo is not looked up on GitHub: run `sync` first so it is cloned here). Where both names exist on
-GitHub as the SAME repo (a renamed one GitHub forwards), it is used as `<org>/store-<storeId>`.
+- **Nothing is lost.** The shop itself is in Stoily and runs as before. Your files are where they were: in this
+  Codespace, or on GitHub.
+- **Do not delete this Codespace.** Your latest work on this store may be in no other place.
+- **You can still open a store that is here and work in the chat.** Only one that you have just made has to wait. New
+  photos, files or pages from a link, and the check of the finished shop wait until the store is moved.
+- **Ask your Stoily contact.** They give the store its right name. You do not have to do anything on GitHub.
 
-Where they are two DIFFERENT repos, the kit never picks one by itself and never moves anything
-between them (each line below comes after the program's name, `⚠` or `⚠ stoily-kit:`):
-- **A store with no folder here:** nothing is opened, cloned, created or changed, and the kit stops with
-  `<org>/store-<storeId> and <org>/stoily-store-<storeId> are two repos for the same store — nothing was changed; tell an admin which one to keep`
-  (until kit 3.22 Stoily could name the repo to use; since kit 3.23 nobody asks Stoily about a store's repo).
-- **A folder already here keeps its own repo**: its origin is never pointed at the other one; it
-  keeps working, and the kit warns
-  `<org>/store-<storeId> and <org>/stoily-store-<storeId> are two repos for the same store — this folder uses <org>/<repo>; tell an admin which one to keep`. A store kept in this Codespace only that gets a yes again opens as it is, still kept
-  here and linked to neither:
-  `<org>/store-<storeId> and <org>/stoily-store-<storeId> are two repos for the same store — nothing was linked: stores/<folder>'s work stays in this Codespace until an admin picks the one to keep`
-- **`sync` never clones such a store** while it has no clone here, and `check` fails on it (❌; the
-  check `go` runs only warns unless `go` opens that store) with
-  `store folder <storeId> is not cloned: <the stop line above>` and the fix
-  `an admin settles the two repos first — sync cannot clone it until then`. For a store already
-  cloned here, `check` warns (⚠, never ❌) with the stop line.
+#### For staff: give the store its right name
 
-To give an older repo the current
-name, say **"move `<store>`"** in the lobby: after the store card's yes, the kit renames the repo
-to `<org>/store-<storeId>` (GitHub forwards the old address) and a `client-<name>` folder to
-`stores/<storeId>` (a `stores/<storeId>` folder keeps its name); every other Codespace of the org
-follows at its next `sync`. Until then, `go <storeId>` in a Codespace that still has the older
-folder `stores/<name>` stops with
-`stores/<name> is this store's older folder — tell an admin: sync moves it to stores/<storeId> when its repo was renamed to this store's (then type go again); if its older repo was archived or deleted, sync cannot move it`:
-run `sync` there. If GitHub does not
-let the Codespace rename it, Codex gives you the link to the repository's Settings page: change
-**Repository name** to the name it gives, click **Rename**, then type "done". A folder with unsaved
-work is not moved: say "continue `<store>`" and let it be saved there, then "move `<store>`" in the
-lobby again.
+A store's repo is `<org>/store-<storeId>`. The older names are `<org>/stoily-store-<storeId>` (kits 3.15 to 3.18) and
+`<org>/client-<name>` (before kit 3.10), or `<org>/<clientPrefix><name>` where the org set
+[`clientPrefix`](org-settings.md#feature-options). A `sync` or `save` typed in a terminal puts the folder and the repo in
+`( )` behind the sentence. A `check` typed by hand names them in a line of its own:
+`for staff, the stores of the row above: stores/<folder>: <org>/<repo> — the kit reads only <org>/store-<storeId>`.
+
+1. **On GitHub:** an org owner renames the repo to `store-<storeId>`. The store id is in the older name, or in the
+   `AGENTS.md` of the repo or the folder, line `STORE_ID:`. A folder that a kit 3.15 to 3.18 kept in the Codespace only
+   never had a repo, so there is nothing to rename: an org owner makes an empty private repo `store-<storeId>` instead
+   (**Add a README file** unticked), and the next steps are the same.
+2. **In each Codespace that has a folder of the store,** give the folder the new address:
+   `git -C stores/<folder> remote set-url origin https://github.com/<org>/store-<storeId>.git`
+3. **In the same folder,** commit and push what is not on GitHub yet. Look on GitHub that it is there.
+4. **Only then** move the folder out of `stores/`. The next start brings the store from GitHub into
+   `stores/<storeId>`.
+
+A Codespace that has no folder of the store needs only step 1. A folder that did not get step 2 keeps its old address,
+and the warning.
+
+**Rename a `client-<name>` repo before anybody opens that store in a Codespace that has no folder of it.** Its name does
+not say which store it is, so opening the store gives no warning there: the kit takes it for a store with no repo yet,
+and an org's repo service then makes a new, empty one.
+
+Every repo of the org with such a name gets the warning, also one that is no store. How often it comes:
+
+- **At every start:** for a folder here that names a store (`STORE_ID` in its `AGENTS.md`).
+- **Once per Codespace:** for a repo with no folder here, and for a folder that names no store. It comes once more when
+  the list of these changes.
+- **Every time:** for all of them, in a `sync` or `check` typed by hand.
+
+#### For staff: the right name, but an address the kit does not write
+
+Since kit 3.66.0 the kit works only with a folder whose GitHub address is written as the kit writes it:
+`https://github.com/<org>/store-<storeId>.git` (without `.git` and as `git@github.com:<org>/store-<storeId>.git` it is
+right too). A store's folder with any other address (`ssh://git@github.com/…`, one with a sign-in in it, the org's former
+name, another store's repo) is not brought up to date any more, and nothing is saved from it. (An older name of the repo
+has its own warning: above.)
+
+- **How you see it:** a start says nothing about it. A `sync` or `check` typed by hand names each one:
+  `stores/<folder>: for staff: its STORE_ID is <id>, but its origin is not <org>/store-<id> as the kit writes it, so the kit does not bring this folder up to date and saves nothing from it — look at its origin, and for work that is not on GitHub, before this Codespace is deleted`.
+  A `save` typed in the folder says `save: <folder> is not one of <org>'s store repos (store-<storeId>; origin: <address>)`,
+  or, where the address is another store's, `Not saved to GitHub: this folder is for one store, and its place on GitHub is for another one. …`.
+  In a chat the person reads that nothing is saved to GitHub from this folder, and to ask their Stoily contact.
+- **What to do:** look at the address first: `git -C stores/<folder> config --get remote.origin.url` (it can hold a
+  sign-in: copy it nowhere). If it is the same store's repo, only written in another way, do steps 2 and 3 above: the folder
+  stays where it is, and the next start brings it up to date again. If it is another store's repo, change nothing before
+  you know which store the work in the folder is for.
