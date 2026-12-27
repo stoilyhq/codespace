@@ -24,7 +24,7 @@ reuse it.
 2. The page shows the code: go on only if it is the one your chat or terminal shows and you started this
    sign-in yourself, just now (a code a website, an email or another person gave you: cancel). It
    names the app **Stoily Codespace** and lists your stores: tick **"All my stores, including future
-   ones"** (or only the stores this Codespace may reach, up to 50) and approve.
+   ones"** (or only the stores this Codespace may reach, up to 50) and press **Authorize**.
 3. It finishes by itself (kit 3.42+): nothing to paste. The code lasts 10 minutes. When it
    runs out, ask the chat for a new one, or press Enter in the terminal. When the chat says that its Stoily tools
    come in a new chat, start one. Only if Stoily cannot offer the code does `go`
@@ -41,14 +41,33 @@ a day later).
 **To sign in again** (another account, other ticked stores, a store that is missing): say it in a side chat, or in a
 terminal: `/usr/local/share/stoily-codespace/libexec/stoily mcp-proxy --sign-out`, then `go`.
 
-**A new sign-in is a new connection.** An older Stoily lets `publish_all_drafts` publish a store only from the sign-in
-that created it, so run a whole-store brief from create to
-publish without a new sign-in in between (a kit update that needs other scopes, or the next day's
-retry of a refused scope, signs in again). A sign-in that a kit before 3.10 left in Codex's home
-(`~/.codex/.credentials.json`) is cancelled at Stoily and deleted by `go`, which then signs in once
-more. **A pre-launch store Codex created before kit 3.10** was
-created on that old sign-in, so Codex can no longer publish it: press **Publish all** in Stoily admin
-for it.
+**A new sign-in changes nothing else.** Your stores, drafts and settings stay as they are, and a store that Codex made
+with an earlier sign-in can still be published. A sign-in that a kit before 3.10 left in Codex's home
+(`~/.codex/.credentials.json`) is cancelled at Stoily and deleted by `go`, which then signs in once more.
+
+### One more sign-in with kit 3.67.0
+
+With kit 3.67.0 your assistant can [set up the shop](every-day.md#set-up-the-shop-kit-3670). It needs four more
+permissions for that, so everybody signs in to Stoily once more, one time in each Codespace. It is the same page as the
+first time: check the code, tick **"All my stores, including future ones"** again (the box is empty each time) and press
+**Authorize**. The four new permissions:
+
+- **Domains:** connect a web address to the shop, check it and get its certificate.
+- **Store settings:** make a connected address the main one, or take one off the shop.
+- **Backups:** look at them. Nothing more.
+- **Shipping and tax:** read and change delivery methods, prices, countries and tax.
+
+**When it comes:**
+
+- **In a side chat** when you ask for something that needs it. Until then the chat goes on with the sign-in you have.
+  (GitHub Copilot's side chat cannot sign you in: it tells you to do it in one of the other three.)
+- **In a terminal** at once, when you type `go`: `Sign in to Stoily once more: this version needs another permission.` Your
+  assistant opens after that. A terminal that opens by itself does not ask. It says:
+  `You are signed in to Stoily. For the new tools your side chat asks for one new sign-in when you need them.`
+
+**Until then everything goes on as before:** your pages, products, prices and settings, publishing and saving. A new
+language, the words on buttons and the old addresses that lead on need no new sign-in either. Only web addresses, backups,
+delivery and tax wait for it. The sign-in you have stays in use until the new one is finished.
 
 ### Where the sign-ins are
 

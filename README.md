@@ -99,6 +99,7 @@ Each line keeps the title this part had when it still stood in this README.
 
 - <a name="every-day"></a>[Every day](docs/every-day.md#every-day)
 - <a name="create-clone-manage-what-to-ask"></a>[Create, clone, manage (what to ask)](docs/every-day.md#create-clone-manage-what-to-ask)
+- [Set up the shop (kit 3.67.0)](docs/every-day.md#set-up-the-shop-kit-3670): your own address, languages, delivery, tax
 - <a name="who-changed-what-and-undo"></a>[Who changed what, and undo](docs/every-day.md#who-changed-what-and-undo)
 - <a name="designs-the-orgs-gallery"></a>[Designs: the org's gallery](docs/every-day.md#designs-the-orgs-gallery) (its format: [GALLERY.md](GALLERY.md))
 - <a name="chat-language-kit-3240"></a>[Chat language (kit 3.24.0)](docs/every-day.md#chat-language-kit-3240)
