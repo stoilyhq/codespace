@@ -132,7 +132,7 @@ This is how it goes in the terminal, with Codex:
   yes; one yes covers the one list it showed you. Creating a store and publishing are always asked
   about on their own, and only those two also get Codex's own approval prompt (a click; kit 3.16.1): every other
   live change runs on your yes in the chat alone, the same with auto off. Some shop settings, [the shop's
-  setup](every-day.md#set-up-the-shop-kit-3670) (domains, delivery, tax and more) and publishing ask for a
+  setup](every-day.md#set-up-the-shop-kit-3671) (domains, delivery, tax and more) and publishing ask for a
   sentence instead of a yes: the chat shows it, and you type it yourself. The one exception to the
   yes: while Codex follows the kit's demo brief on a store it created itself, it makes the demo's NEW
   products (prices included) with no yes and lists them after.

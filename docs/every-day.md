@@ -68,7 +68,7 @@ upload URLs, up to 30 at a time) and `upload-images <host>` (the assistant runs 
 from the web come only through `photos` (Wikimedia Commons, CC0 / public domain / CC BY / CC BY-SA,
 credited from `stoily/assets/sources.json`).
 
-## Set up the shop (kit 3.67.0)
+## Set up the shop (kit 3.67.1)
 
 Your assistant can also set up the shop itself, when you ask for it. You need to be an Owner or Admin of the store
 in Stoily.
@@ -104,7 +104,7 @@ again for an address's certificate (the lock in the browser). Looking needs no y
 **This stays in Stoily admin:** payments, orders, customers, e-mail settings, apps, the people who work on the store, and
 your account. The chat buys no web address and changes no DNS record.
 
-Your Stoily sign-in needs four more permissions for this: [One more sign-in](sign-ins.md#one-more-sign-in-with-kit-3670).
+Your Stoily sign-in needs four more permissions for this: [One more sign-in](sign-ins.md#one-more-sign-in-with-kit-3671).
 
 ## Who changed what, and undo
 
@@ -120,7 +120,7 @@ A store's folder keeps copies of what the assistant changed, before and after (`
 - **"undo the price change"** — for 30 days, when only the price or the sale price was changed. A price that was changed
   together with something else of the product (its name, its text, …) has no way back: it can only be set again.
 - **"undo the delivery change"**, or one of tax, of the words on buttons, of a web address, of an old address that leads
-  on, of the order in a category or of a language that shoppers see: [Set up the shop](#set-up-the-shop-kit-3670) says
+  on, of the order in a category or of a language that shoppers see: [Set up the shop](#set-up-the-shop-kit-3671) says
   what can go back.
 
 **Any other live change has no undo from the chat.** The assistant says so before you say yes: "This changes the live
@@ -130,7 +130,7 @@ published already: an Owner or Admin brings an earlier version back in the Histo
 
 **Some shop settings ask for a sentence, not a yes.** The chat shows each setting, its value now and the new one, and
 then one sentence. You type that sentence yourself, as a message of your own; a "yes" changes nothing. [Setting up the
-shop](#set-up-the-shop-kit-3670) works the same way, and so does publishing from a chat.
+shop](#set-up-the-shop-kit-3671) works the same way, and so does publishing from a chat.
 
 Stoily keeps a history of its own: in Stoily admin an Owner or Admin sees the live changes made through an assistant
 (who, when and which tool, for 90 days) under System › Action Logs › AI Connector Activity. Kits before 3.47.1 also

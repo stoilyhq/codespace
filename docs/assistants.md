@@ -13,8 +13,8 @@ assistant](../README.md#which-assistant).
 - They reach Stoily only through the kit's own `stoily` program, with the Codespace's one Stoily sign-in, which they
   never see ([Sign-ins](sign-ins.md)). The program refuses any call that names another store than the one the chat is
   on: the answer starts `stoily-kit refused`, and the call never reaches Stoily.
-- **They can set up the shop** (kit 3.67.0), when an Owner or Admin of the store asks: domains, languages, the words on
-  buttons, delivery prices, tax and redirects ([what each one can do](every-day.md#set-up-the-shop-kit-3670)).
+- **They can set up the shop** (kit 3.67.1), when an Owner or Admin of the store asks: domains, languages, the words on
+  buttons, delivery prices, tax and redirects ([what each one can do](every-day.md#set-up-the-shop-kit-3671)).
   Nearly every one of these changes needs a sentence that you type.
 - None of them touches payments, orders, customers, e-mail settings, apps or the store's members, and none buys a domain or
   changes a DNS record.
@@ -38,7 +38,7 @@ assistant](../README.md#which-assistant).
 | Runs the kit's programs (`save`, `photos`, `shots`, …) in its side chat, and starts the automatic save | yes | yes | yes | no |
 | Makes or copies a picture file (a logo, your own photo) in its side chat | yes | no, in the terminal neither | yes | no |
 | Reads the org's [add-on](org-settings.md#org-add-on-addonrepo) | yes | not yet | yes | yes |
-| Sets up tax, and looks at the store's backups (kit 3.67.0) | no | yes | yes | in the terminal yes, in its side chat no |
+| Sets up tax, and looks at the store's backups (kit 3.67.1) | no | yes | yes | in the terminal yes, in its side chat no |
 | Takes a brief in the terminal (`go -b`) | no | no | yes | no |
 | Creates a store, and publishes a store before its launch, when `go` started it in a terminal | no | no | yes | no |
 
@@ -92,7 +92,7 @@ network (so on its own it cannot push, download or install) and none of the Code
 commands it runs get only `PATH`, `HOME`, the locale and Codex's few other core variables:
 `/etc/codex/managed_config.toml`), its web search reads only OpenAI's
 cached index (`web_search = "cached"`, never a live fetch from the Codespace), and only the Stoily
-tools for design, catalog, store settings, [the shop's setup](every-day.md#set-up-the-shop-kit-3670) (kit 3.67.0) and
+tools for design, catalog, store settings, [the shop's setup](every-day.md#set-up-the-shop-kit-3671) (kit 3.67.1) and
 creating a store are enabled — every LIVE change (creating a store, catalog, images, settings, domains, delivery, tax,
 publishing) asks you first, auto mode too; no payments, orders, customers, e-mail settings, apps or members. The only MCP
 server is the kit's own `stoily` program: it passes Codex's calls on to
@@ -242,7 +242,7 @@ The honest limits — this is a lock on Codex, not on the person at the keyboard
   (store settings and language, categories, products, prices, product images, the logo, `create_image_upload`,
   `upload_image`, …) and every draft tool run with no Codex click: the only gate before a LIVE one is
   your yes in the chat, which Codex keeps by its rules, not by code. (For some shop settings, for nearly all of [the
-  shop's setup](every-day.md#set-up-the-shop-kit-3670), and for publishing, Stoily itself asks for a sentence you
+  shop's setup](every-day.md#set-up-the-shop-kit-3671), and for publishing, Stoily itself asks for a sentence you
   type.) Text that steers Codex (a fetched
   page, `source/`, `stoily/inputs/`, a tool answer) can therefore become a LIVE price, setting, logo or
   upload. Under `codex exec` those would run too (the rules call no live tool there: nobody can give

@@ -34,7 +34,7 @@ reuse it.
 
 The kit asks for every scope its tools need in that one sign-in, records them, and signs in again
 only when there is no sign-in, when it can no longer be refreshed, or when a new kit needs other
-scopes. The kit holds the Stoily sign-in, never an assistant. When the kit asks for a permission this Stoily server
+scopes (then `go` asks you first, and **n** keeps the sign-in you have). The kit holds the Stoily sign-in, never an assistant. When the kit asks for a permission this Stoily server
 does not offer yet, the sign-in is refused with `invalid_scope`: `go` says which one and signs in without it (retried
 a day later).
 
@@ -45,9 +45,9 @@ terminal: `/usr/local/share/stoily-codespace/libexec/stoily mcp-proxy --sign-out
 with an earlier sign-in can still be published. A sign-in that a kit before 3.10 left in Codex's home
 (`~/.codex/.credentials.json`) is cancelled at Stoily and deleted by `go`, which then signs in once more.
 
-### One more sign-in with kit 3.67.0
+### One more sign-in with kit 3.67.1
 
-With kit 3.67.0 your assistant can [set up the shop](every-day.md#set-up-the-shop-kit-3670). It needs four more
+With kit 3.67.1 your assistant can [set up the shop](every-day.md#set-up-the-shop-kit-3671). It needs four more
 permissions for that, so everybody signs in to Stoily once more, one time in each Codespace. It is the same page as the
 first time: check the code, tick **"All my stores, including future ones"** again (the box is empty each time) and press
 **Authorize**. The four new permissions:
@@ -61,9 +61,11 @@ first time: check the code, tick **"All my stores, including future ones"** agai
 
 - **In a side chat** when you ask for something that needs it. Until then the chat goes on with the sign-in you have.
   (GitHub Copilot's side chat cannot sign you in: it tells you to do it in one of the other three.)
-- **In a terminal** at once, when you type `go`: `Sign in to Stoily once more: this version needs another permission.` Your
-  assistant opens after that. If you do not finish it, your assistant opens all the same, and `go` says so:
-  `The new sign-in did not finish. Your sign-in from before still works: only the new tools wait for it. The next go asks you again.`
+- **In a terminal** when you type `go`: `Sign in to Stoily once more: this version needs another permission.` You choose:
+  **Enter** signs you in now. **n** and Enter opens your assistant as before, only the new tools wait, and the next `go`
+  asks you again. (With no answer your assistant opens by itself after 15 minutes. If you begin the sign-in and do not
+  finish it, it opens too, with the sign-in from before.) Is the sign-in open in a side chat already? Then `go` does not
+  ask: finish it there.
   A terminal that opens by itself does not ask. It says:
   `You are signed in to Stoily. For the new tools your side chat asks for one new sign-in when you need them, or type go.`
 
