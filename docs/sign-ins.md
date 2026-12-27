@@ -62,8 +62,10 @@ first time: check the code, tick **"All my stores, including future ones"** agai
 - **In a side chat** when you ask for something that needs it. Until then the chat goes on with the sign-in you have.
   (GitHub Copilot's side chat cannot sign you in: it tells you to do it in one of the other three.)
 - **In a terminal** at once, when you type `go`: `Sign in to Stoily once more: this version needs another permission.` Your
-  assistant opens after that. A terminal that opens by itself does not ask. It says:
-  `You are signed in to Stoily. For the new tools your side chat asks for one new sign-in when you need them.`
+  assistant opens after that. If you do not finish it, your assistant opens all the same, and `go` says so:
+  `The new sign-in did not finish. Your sign-in from before still works: only the new tools wait for it. The next go asks you again.`
+  A terminal that opens by itself does not ask. It says:
+  `You are signed in to Stoily. For the new tools your side chat asks for one new sign-in when you need them, or type go.`
 
 **Until then everything goes on as before:** your pages, products, prices and settings, publishing and saving. A new
 language, the words on buttons, the old addresses that lead on, and a look at a web address (its state, its DNS and

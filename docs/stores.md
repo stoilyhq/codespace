@@ -170,7 +170,8 @@ has its own warning: above.)
 
 - **How you see it:** a start says nothing about it. A `sync` or `check` typed by hand names each one:
   `stores/<folder>: for staff: its STORE_ID is <id>, but its origin is not <org>/store-<id> as the kit writes it, so the kit does not bring this folder up to date and saves nothing from it — look at its origin, and for work that is not on GitHub, before this Codespace is deleted`.
-  A `save` typed in the folder says `save: <folder> is not one of <org>'s store repos (store-<storeId>; origin: <address>)`,
+  A `save` typed in the folder says
+  `save: Nothing was saved from this folder, so what is in it may be only here: do not delete this Codespace. For staff: <folder> is not one of <org>'s store repos (store-<storeId>; origin: <address>)`,
   or, where the address is another store's, `Not saved to GitHub: this folder is for one store, and its place on GitHub is for another one. …`.
   In a chat the person reads that nothing is saved to GitHub from this folder, and to ask their Stoily contact.
 - **What to do:** look at the address first: `git -C stores/<folder> config --get remote.origin.url` (it can hold a

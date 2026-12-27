@@ -84,7 +84,7 @@ in Stoily.
 | to know if there is a backup | "when was the last backup?" | It only looks. An Owner or Admin brings a backup back in Stoily admin. |
 
 **Who can do it:** all four assistants, with one difference. Tax and backups are not in Antigravity and not in GitHub
-Copilot's side chat: ask Claude or Codex, or do it in Stoily admin.
+Copilot's side chat: ask Claude, Codex or GitHub Copilot in a terminal, or do it in Stoily admin.
 
 **You type a sentence for each change.** All of these are live at once, so nothing waits as a draft. The chat shows what
 will change and one sentence, and you type that sentence yourself; a "yes" changes nothing. It is one change at a time,
