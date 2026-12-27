@@ -66,8 +66,10 @@ first time: check the code, tick **"All my stores, including future ones"** agai
   `You are signed in to Stoily. For the new tools your side chat asks for one new sign-in when you need them.`
 
 **Until then everything goes on as before:** your pages, products, prices and settings, publishing and saving. A new
-language, the words on buttons and the old addresses that lead on need no new sign-in either. Only web addresses, backups,
-delivery and tax wait for it. The sign-in you have stays in use until the new one is finished.
+language, the words on buttons, the old addresses that lead on, and a look at a web address (its state, its DNS and
+e-mail records) need no new sign-in either. These wait for it: to connect a web address, check it, ask again for its
+certificate, make it the main one or take it off; backups; delivery and tax. The sign-in you have stays in use until the
+new one is finished.
 
 ### Where the sign-ins are
 

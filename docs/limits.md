@@ -42,7 +42,7 @@
   `publish_all_drafts` and others. The assistant shows a plain summary ending "— yes to go ahead?" and waits for your yes
   in the chat (the demo brief's NEW products excepted). That is a rule it keeps, not code. **Some shop settings
   ask for a typed sentence, not a yes** (`set_store_config`, `set_store_language`, nearly all of [the shop's
-  setup](every-day.md#set-up-the-shop-kit-3670) since kit 3.67.0, and `publish_all_drafts` on a newer Stoily): the chat
+  setup](every-day.md#set-up-the-shop-kit-3670) since kit 3.67.0, and `publish_all_drafts`): the chat
   shows the change and one sentence, and you type it yourself; Stoily changes nothing before that. (In Codex's case a
   click of its own comes before `create_store` and `publish_all_drafts` too: kit 3.16.1, auto on and off alike. Under
   `codex exec` nobody can give the yes, so the rules call no live tool there; use interactive `codex` for them.) `upsert_product` overwrites an

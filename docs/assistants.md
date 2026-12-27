@@ -242,8 +242,8 @@ The honest limits — this is a lock on Codex, not on the person at the keyboard
   (store settings and language, categories, products, prices, product images, the logo, `create_image_upload`,
   `upload_image`, …) and every draft tool run with no Codex click: the only gate before a LIVE one is
   your yes in the chat, which Codex keeps by its rules, not by code. (For some shop settings, for nearly all of [the
-  shop's setup](every-day.md#set-up-the-shop-kit-3670), and for publishing on a newer Stoily, Stoily itself asks for a
-  sentence you type.) Text that steers Codex (a fetched
+  shop's setup](every-day.md#set-up-the-shop-kit-3670), and for publishing, Stoily itself asks for a sentence you
+  type.) Text that steers Codex (a fetched
   page, `source/`, `stoily/inputs/`, a tool answer) can therefore become a LIVE price, setting, logo or
   upload. Under `codex exec` those would run too (the rules call no live tool there: nobody can give
   the yes). What stays enforced: the click before creating a store and publishing, the tool allow-list,
