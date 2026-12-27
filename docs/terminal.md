@@ -18,6 +18,8 @@ for people who like to type. You open one in VS Code with ☰ → Terminal → N
   Type a number or a name, and a store folder if you like (`claude acme`). Enter takes the marked row; `s` is
   just a command line, with no assistant. When an assistant ends, the list shows again. GitHub Copilot has a
   row where the org offers it.
+- **Closing a terminal ends the assistant in it** (kit 3.68.0). The chat is kept: open a terminal and continue it there. For
+  work that must go on after you close the window, use `work`.
 - **The first terminal of a new Codespace** first sets the Codespace up and checks it. Then it shows the list. It asks for
   no sign-in at all: your side chat signs you in to Stoily at its first message, and so does a `go` you type (kit 3.62.0).
   When you are signed in to Stoily already (after a Rebuild, for example), it opens an assistant by itself instead: the one

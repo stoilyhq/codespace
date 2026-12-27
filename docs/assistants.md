@@ -37,7 +37,7 @@ assistant](../README.md#which-assistant).
 | A side chat signs you in to Stoily and opens a store for the first time | yes | yes | yes | no: do that in one of the other three |
 | Runs the kit's programs (`save`, `photos`, `shots`, …) in its side chat, and starts the automatic save | yes | yes | yes | no |
 | Makes or copies a picture file (a logo, your own photo) in its side chat | yes | no, in the terminal neither | yes | no |
-| Reads the org's [add-on](org-settings.md#org-add-on-addonrepo) | yes | not yet | yes | yes |
+| Reads the org's [add-on](org-settings.md#org-add-on-addonrepo) | yes | yes (kit 3.69.0) | yes | yes |
 | Sets up tax, and looks at the store's backups (kit 3.67.1) | no | yes | yes | in the terminal yes, in its side chat no |
 | Takes a brief in the terminal (`go -b`) | no | no | yes | no |
 | Creates a store, and publishes a store before its launch, when `go` started it in a terminal | no | no | yes | no |
@@ -243,7 +243,8 @@ The honest limits — this is a lock on Codex, not on the person at the keyboard
   `upload_image`, …) and every draft tool run with no Codex click: the only gate before a LIVE one is
   your yes in the chat, which Codex keeps by its rules, not by code. (For some shop settings, for nearly all of [the
   shop's setup](every-day.md#set-up-the-shop-kit-3671), and for publishing, Stoily itself asks for a sentence you
-  type.) Text that steers Codex (a fetched
+  type. Since kit 3.70.0 code checks in Codex and Claude that you typed it: a sentence the assistant made up is not sent. In
+  Antigravity and GitHub Copilot that is still a rule the assistant keeps.) Text that steers Codex (a fetched
   page, `source/`, `stoily/inputs/`, a tool answer) can therefore become a LIVE price, setting, logo or
   upload. Under `codex exec` those would run too (the rules call no live tool there: nobody can give
   the yes). What stays enforced: the click before creating a store and publishing, the tool allow-list,

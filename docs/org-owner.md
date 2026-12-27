@@ -154,7 +154,7 @@ Whoever can push to `<org>/codespace` decides these three things for everybody i
   not from the workbench.
 - **An org owner decides what an org add-on adds to the assistants' rules.** Anyone who can push to
   `<org>/codespace` (an org owner can, whatever the base permission) can set `addonRepo` in
-  `.devcontainer/stoily.json`, and anyone who can push to that add-on repo writes text that every Antigravity, Codex and
+  `.devcontainer/stoily.json`, and anyone who can push to that add-on repo writes text that every Antigravity, Claude, Codex and
   GitHub Copilot of the org reads with its rules ([Org add-on](org-settings.md#org-add-on-addonrepo)). The add-on can only ADD text,
   inside the kit's frame after the Stoily rules, a frame that says the Stoily rules win where the two
   disagree; it adds no yes word, tool, server or program. The kit's check on every call (this folder's
