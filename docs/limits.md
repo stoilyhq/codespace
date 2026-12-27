@@ -41,18 +41,18 @@
   `set_product_image`, `set_logo`, `create_image_upload`, `upload_image`, `create_store`,
   `publish_all_drafts` and others. The assistant shows a plain summary ending "— yes to go ahead?" and waits for your yes
   in the chat (the demo brief's NEW products excepted). That is a rule it keeps, not code. **Some shop settings
-  ask for a typed sentence, not a yes** (`set_store_config`, `set_store_language`, and `publish_all_drafts` on a newer
-  Stoily): the chat shows the change and one sentence, and you type it yourself; Stoily changes nothing before that. (In Codex's case a click of
-  its own comes before `create_store` and `publish_all_drafts` too: kit 3.16.1, auto on and off alike. Under `codex exec`
-  nobody can give the yes, so the
-  rules call no live tool there; use interactive `codex` for them.) `upsert_product` overwrites an
+  ask for a typed sentence, not a yes** (`set_store_config`, `set_store_language`, nearly all of [the shop's
+  setup](every-day.md#set-up-the-shop-kit-3671) since kit 3.67.1, and `publish_all_drafts`): the chat
+  shows the change and one sentence, and you type it yourself; Stoily changes nothing before that. (In Codex's case a
+  click of its own comes before `create_store` and `publish_all_drafts` too: kit 3.16.1, auto on and off alike. Under
+  `codex exec` nobody can give the yes, so the rules call no live tool there; use interactive `codex` for them.) `upsert_product` overwrites an
   existing SKU's price and description (the assistant shows what changes first).
-- **Catalog needs Admin or Owner** of the store, and the first catalog call on a connection asks
+- **Catalog and the shop's setup need Admin or Owner** of the store, and the first catalog call on a connection asks
   you to approve product access in a browser (once).
-- **Not available:** translations (Stoily does not serve those tools yet), members (the merchant
-  invites you in Stoily admin) and publishing a store that is live (`publish_all_drafts` works only
-  on a store before its launch: no orders, no custom domain; an older Stoily also wants one this connection created, at
-  most 30 days old; otherwise the merchant publishes in Stoily).
+- **Not available:** translating pages or products, payments, orders, customers, e-mail settings, apps, members (the
+  merchant invites you in Stoily admin), bringing a backup back, and publishing a store that is live
+  (`publish_all_drafts` works only on a store before its launch: no orders, no custom domain; otherwise the merchant
+  publishes in Stoily).
 - **Snapshots are best-effort.** The AI writes what the tools return. A page over 200 KB comes back
   truncated; its snapshot is marked `"_incomplete": true` and is never used to restore.
 - **The Codespace stops at its idle timeout**, and a running task stops with it. With every tab closed nothing

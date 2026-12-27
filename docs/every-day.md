@@ -68,6 +68,44 @@ upload URLs, up to 30 at a time) and `upload-images <host>` (the assistant runs 
 from the web come only through `photos` (Wikimedia Commons, CC0 / public domain / CC BY / CC BY-SA,
 credited from `stoily/assets/sources.json`).
 
+## Set up the shop (kit 3.67.1)
+
+Your assistant can also set up the shop itself, when you ask for it. You need to be an Owner or Admin of the store
+in Stoily.
+
+| You want | Ask | Good to know |
+|---|---|---|
+| your own web address | "connect shop.example.com to this store" | The chat shows the DNS records. You enter them where you bought the address and leave its mail records as they are; then the chat checks them. A website that runs on the address today goes away. Publish first: from the moment the address is connected, even before you enter a DNS record, the store can be published in Stoily admin only, no longer from a chat. |
+| one more language | "add French to the shop" | Shoppers do not see it until you say so. Pages and products are not translated by this: you do that in Stoily admin. |
+| other words on buttons and in messages | "call the cart a basket" | For a shop in American English, French or Chinese; not for a shop with a Magento theme. |
+| delivery prices | "delivery costs 5 for every order" | One price, free delivery (also from an amount on), or prices by weight, amount or number of items. Each of these is a change of its own, with its own sentence. Carriers, handling fees and pickup are set in Stoily admin. |
+| tax | "set up the sales tax" | You say the percentages; let your accountant confirm them. |
+| old addresses that lead to your new pages | "send /old-tea to /tea/green" | After the new pages are published. |
+| to know if there is a backup | "when was the last backup?" | It only looks. An Owner or Admin brings a backup back in Stoily admin. |
+
+**Who can do it:** all four assistants, with one difference. Tax and backups are not in Antigravity and not in GitHub
+Copilot's side chat: ask Claude, Codex or GitHub Copilot in a terminal, or do it in Stoily admin.
+
+**You type a sentence for each change.** All of these are live at once, so nothing waits as a draft. The chat shows what
+will change and one sentence, and you type that sentence yourself; a "yes" changes nothing. It is one change at a time,
+and not part of building a site: what you ask for during a build comes after it (only a free photo can be part of the
+build). A plain yes is enough for three small things: the order of the products in a category, a free photo, and asking
+again for an address's certificate (the lock in the browser). Looking needs no yes.
+
+**Back again.** Putting something back is a live change too, so the chat asks first.
+
+- **For 30 days:** delivery, tax and the words on buttons.
+- **With no time limit:** the old addresses that lead on (not one that somebody changed since), the order in a category,
+  and which address is the main one.
+- **A connected address** can be taken off again, but not while it is the main one.
+- **A language** can be hidden again, but not the shop's main language.
+- **Only in Stoily admin:** to take away a language, a tax rate, a tax rule or a tax class that was made.
+
+**This stays in Stoily admin:** payments, orders, customers, e-mail settings, apps, the people who work on the store, and
+your account. The chat buys no web address and changes no DNS record.
+
+Your Stoily sign-in needs four more permissions for this: [One more sign-in](sign-ins.md#one-more-sign-in-with-kit-3671).
+
 ## Who changed what, and undo
 
 A store's folder keeps copies of what the assistant changed, before and after (`stoily/`). Saving puts them on GitHub
@@ -81,6 +119,9 @@ A store's folder keeps copies of what the assistant changed, before and after (`
   answers: "I can't undo that change automatically — I didn't get its old value. Tell me what it should be and I'll set it (with your yes)."
 - **"undo the price change"** — for 30 days, when only the price or the sale price was changed. A price that was changed
   together with something else of the product (its name, its text, …) has no way back: it can only be set again.
+- **"undo the delivery change"**, or one of tax, of the words on buttons, of a web address, of an old address that leads
+  on, of the order in a category or of a language that shoppers see: [Set up the shop](#set-up-the-shop-kit-3671) says
+  what can go back.
 
 **Any other live change has no undo from the chat.** The assistant says so before you say yes: "This changes the live
 store at once. I can't undo it afterwards, only set it again." It can set the old value again, switch a new product
@@ -88,8 +129,8 @@ off or hide a new category; each is a new change with a new yes (or its typed se
 published already: an Owner or Admin brings an earlier version back in the History tab of its editor in Stoily admin.
 
 **Some shop settings ask for a sentence, not a yes.** The chat shows each setting, its value now and the new one, and
-then one sentence. You type that sentence yourself, as a message of your own; a "yes" changes nothing. A newer Stoily
-asks the same before it publishes.
+then one sentence. You type that sentence yourself, as a message of your own; a "yes" changes nothing. [Setting up the
+shop](#set-up-the-shop-kit-3671) works the same way, and so does publishing from a chat.
 
 Stoily keeps a history of its own: in Stoily admin an Owner or Admin sees the live changes made through an assistant
 (who, when and which tool, for 90 days) under System › Action Logs › AI Connector Activity. Kits before 3.47.1 also

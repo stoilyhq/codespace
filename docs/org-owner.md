@@ -44,7 +44,8 @@ store repo there is found only once cloned (opened in that Codespace), and `chec
    assistant](../README.md#which-assistant)), and write `open <store>`. At your first message the chat signs you in to Stoily as
    **Stoily Codespace**: open the link it shows, check
    that the page shows the same code, sign in, tick **"All my stores, including future ones"**
-   and approve; it finishes by itself (see [Sign-ins](sign-ins.md#sign-ins-chatgpt-and-stoily)). A `go` typed in a terminal makes
+   and press **Authorize**; it finishes by itself (see [Sign-ins](sign-ins.md#sign-ins-chatgpt-and-stoily)). A `go`
+   typed in a terminal makes
    the same sign-in. This works the same for any GitHub account, the `owner` or not.
    - No store open yet? Say **"open a store"** in the chat (the older "set up a client" still works).
      It lists your Stoily stores by number; answer with the number, the name or the domain. You see that store's
