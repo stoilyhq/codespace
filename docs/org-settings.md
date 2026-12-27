@@ -210,10 +210,11 @@ needs one: SEO, a country's shop conventions …) into `~/.agents/skills`. A sam
 - **When it cannot be read, the assistants still start.** Setup (and `go`'s first step) prints at most one
   ℹ line (a ⚠ line may also name a skill it could not install or move), and they start on the Stoily
   rules alone; it is never a stop:
-  `ℹ org add-on <key>: skipped — <why>; Codex runs on the Stoily rules alone`
+  `ℹ org add-on <key>: skipped — <why>; the assistants run on the Stoily rules alone`
   — `<why>` is, for example, `GitHub answers "not found" with this Codespace's token (no such repo or
-  ref, or a private repo of another account)`, `the repo or ref holds no commit`, `"addonRepo" is not
-  owner/name or owner/name@ref` (the key printed as `(not valid)`), or the first rule a file breaks,
+  ref, or a private repo of another account)` (for a repo of your own org it says instead that there is no such repo or
+  ref, or that this Codespace's GitHub access does not cover the org's repos, and what to click),
+  `the repo or ref holds no commit`, `"addonRepo" is not owner/name or owner/name@ref` (the key printed as `(not valid)`), or the first rule a file breaks,
   `<path>[:<line>]: <finding>`. When only GitHub failed (no answer in time, busy, the token refused, no
   token at this start, the org's `stoily.json` could not be read) and the kit has a good copy of the same
   key, it uses that copy:

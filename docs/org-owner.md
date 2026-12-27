@@ -209,11 +209,11 @@ stopped ones still bill storage until deleted.
 
 ## Members' Codespaces
 
-A member's terminal is the same as the owner's: the list, any assistant, the plain shell. When the Feature's
+A member's terminal is the same as the owner's: the list, any assistant, the command line. When the Feature's
 `owner` option names a GitHub login, two things are added in the Codespace of every other account, at the end
 of an assistant started from the list: a store folder is saved to GitHub (`save`), and the minutes count
 toward the day's `maxHours`. Past that cap a pick says `daily limit reached` and nothing opens until the
-next UTC day. It is a soft cap: a side chat, or a command typed in the plain shell, is not counted. The walls
+next UTC day. It is a soft cap: a side chat, or a command typed in the terminal, is not counted. The walls
 that hold are GitHub's permissions (write on the `<org>/*` repos the person may write, never more) and each
 person's role in Stoily; the hard cap on cost is the billing one (see [Billing](#billing-who-pays-for-a-codespace)). Org policies (idle timeout,
 retention, machine types) need a paid GitHub plan.

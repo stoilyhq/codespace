@@ -159,3 +159,21 @@ Every repo of the org with such a name gets the warning, also one that is no sto
 - **Once per Codespace:** for a repo with no folder here, and for a folder that names no store. It comes once more when
   the list of these changes.
 - **Every time:** for all of them, in a `sync` or `check` typed by hand.
+
+#### For staff: the right name, but an address the kit does not write
+
+Since kit 3.66.0 the kit works only with a folder whose GitHub address is written as the kit writes it:
+`https://github.com/<org>/store-<storeId>.git` (without `.git` and as `git@github.com:<org>/store-<storeId>.git` it is
+right too). A store's folder with any other address (`ssh://git@github.com/…`, one with a sign-in in it, the org's former
+name, another store's repo) is not brought up to date any more, and nothing is saved from it. (An older name of the repo
+has its own warning: above.)
+
+- **How you see it:** a start says nothing about it. A `sync` or `check` typed by hand names each one:
+  `stores/<folder>: for staff: its STORE_ID is <id>, but its origin is not <org>/store-<id> as the kit writes it, so the kit does not bring this folder up to date and saves nothing from it — look at its origin, and for work that is not on GitHub, before this Codespace is deleted`.
+  A `save` typed in the folder says `save: <folder> is not one of <org>'s store repos (store-<storeId>; origin: <address>)`,
+  or, where the address is another store's, `Not saved to GitHub: this folder is for one store, and its place on GitHub is for another one. …`.
+  In a chat the person reads that nothing is saved to GitHub from this folder, and to ask their Stoily contact.
+- **What to do:** look at the address first: `git -C stores/<folder> config --get remote.origin.url` (it can hold a
+  sign-in: copy it nowhere). If it is the same store's repo, only written in another way, do steps 2 and 3 above: the folder
+  stays where it is, and the next start brings it up to date again. If it is another store's repo, change nothing before
+  you know which store the work in the folder is for.

@@ -12,11 +12,12 @@ for people who like to type. You open one in VS Code with ☰ → Terminal → N
     1  Antigravity (agy) · asks for your Google account first
     2  Claude (claude) · asks for your Claude account first
     3  Codex (codex) · signed in (Enter)
-    s  plain shell
+    s  just a command line
   ```
 
   Type a number or a name, and a store folder if you like (`claude acme`). Enter takes the marked row; `s` is
-  a plain shell. When the assistant ends, the list shows again. GitHub Copilot has a row where the org offers it.
+  just a command line, with no assistant. When an assistant ends, the list shows again. GitHub Copilot has a
+  row where the org offers it.
 - **The first terminal of a new Codespace** first sets the Codespace up and checks it. Then it shows the list. It asks for
   no sign-in at all: your side chat signs you in to Stoily at its first message, and so does a `go` you type (kit 3.62.0).
   When you are signed in to Stoily already (after a Rebuild, for example), it opens an assistant by itself instead: the one

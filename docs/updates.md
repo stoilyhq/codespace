@@ -67,8 +67,9 @@ A change that needs a new major or a new setting comes with a new **template**, 
 Codex and GitHub Copilot, and nothing else updates them.
 
 **A security update cannot wait.** This repo's `min-version` file names the oldest kit that may still open an
-assistant from `go`. An older one installs the new kit first (`security update: the new kit is installing (up to 3
-minutes)…`), or asks for a Full Rebuild where it cannot.
+assistant from `go`. An older one installs the new kit first and says `A safety update is being installed (up to 3
+minutes)…`. When the new kit is still not in place after that, `go` says `A safety update is needed first. Stop this
+Codespace and open it again.` Where a kit cannot install itself at all, it asks for a Full Rebuild.
 
 ## Older Codespaces
 
