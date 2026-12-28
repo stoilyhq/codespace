@@ -130,7 +130,8 @@ published already: an Owner or Admin brings an earlier version back in the Histo
 
 **Some shop settings ask for a sentence, not a yes.** The chat shows each setting, its value now and the new one, and
 then one sentence. You type that sentence yourself, as a message of your own; a "yes" changes nothing. [Setting up the
-shop](#set-up-the-shop-kit-3671) works the same way, and so does publishing from a chat.
+shop](#set-up-the-shop-kit-3671) works the same way, and so does publishing from a chat. Type it after the chat shows it: in
+Codex and Claude the Codespace checks that you did (kit 3.70.0). Capitals, spaces and punctuation do not matter, the numbers do.
 
 Stoily keeps a history of its own: in Stoily admin an Owner or Admin sees the live changes made through an assistant
 (who, when and which tool, for 90 days) under System › Action Logs › AI Connector Activity. Kits before 3.47.1 also

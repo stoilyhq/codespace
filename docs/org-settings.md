@@ -6,7 +6,11 @@ change reaches your Codespaces: [Updates](updates.md).
 ## Feature options
 
 They live in your **`.devcontainer/stoily.json`**; the updater copies them into the Feature's
-options in `devcontainer.json` (never edit that file: the next render replaces it):
+options in `devcontainer.json` (never edit that file: the next render replaces it).
+
+**A change of `owner`, `maxHours`, `galleryRepo` or `auto` needs no Rebuild (kit 3.69.0).** Commit it on github.com; each
+Codespace of the org takes it at its next start. (After another `galleryRepo`, a `gallery` folder of the old repo stays as it
+is; one ⚠ line says so. Move that folder away, and the next start gets the new one.)
 
 ```json
 {
@@ -31,7 +35,7 @@ options in `devcontainer.json` (never edit that file: the next render replaces i
 | `record` | `""` | **Retired in kit 3.46.0: accepted and ignored.** No kit records or uploads a chat. The updater still checks the value (`""`, `"on"` or `"off"`; nothing else is accepted) and still writes `"on"` into the Feature's options (`""` and `"off"` write nothing). A Codespace built with `"on"` shows one ⚠ in `check`, never a ❌, until the org drops the key and the Codespace is rebuilt. An org can drop `record` and `recordDays` ([Recording staff chats](#recording-staff-chats-kit-313)). |
 | `recordDays` | `""` | **Retired in kit 3.46.0: accepted and ignored.** Still checked (empty, or whole days `1`–`999`) and written only with `"record": "on"`. |
 | `repoService` | `""` | The https address of the org's repo service ([The org's repo service](org-owner.md#the-orgs-repo-service-kit-322)), which makes a new store's private repo. **Not a Feature option:** the updater checks it and never writes it into `devcontainer.json`; the kit (3.22 or later) reads it from `<org>/codespace`'s `stoily.json` on GitHub when a store needs its repo, so a change needs no Rebuild. Empty = no service: no repo is made, and the store is kept in this Codespace (kit 3.23). Only `https://<host>[:<port>][/<path>]`: no user or password, no query, no fragment, no space, `'` or control character, and a `%` only as a `%XX` escape (the kit's own check refuses the same). Needs this repo's current `.github/stoily-render.js` in your copy (an older one refuses the key and the updater's run goes red). Whoever can push to `<org>/codespace` controls where the Codespace's GitHub token is sent: read [What an org owner decides](org-owner.md#what-an-org-owner-decides). |
-| `addonRepo` | `""` | The org add-on ([Org add-on](#org-add-on-addonrepo)): `owner/name` or `owner/name@ref` (a branch or tag) of a small repo whose `rules.md` and skills the kit ADDS to the rules of Antigravity, Codex and GitHub Copilot, inside the kit's frame (the Stoily rules win). **Not a Feature option:** the updater checks it and never writes it into `devcontainer.json`, and it adds no Codespaces grant; the kit reads it from `<org>/codespace`'s `stoily.json` on GitHub at every setup, so a change needs no Rebuild. Empty = no add-on. Name a repo of the same owner as `<org>/codespace` (a private repo of another account is skipped with one ℹ line). Needs this repo's current `.github/stoily-render.js` in your copy (an older one refuses the key and the updater's run goes red). Whoever can push to `<org>/codespace` or to the add-on repo writes text those assistants read as rules: read [What an org owner decides](org-owner.md#what-an-org-owner-decides). |
+| `addonRepo` | `""` | The org add-on ([Org add-on](#org-add-on-addonrepo)): `owner/name` or `owner/name@ref` (a branch or tag) of a small repo whose `rules.md` and skills the kit ADDS to the rules of Antigravity, Claude, Codex and GitHub Copilot, inside the kit's frame (the Stoily rules win). **Not a Feature option:** the updater checks it and never writes it into `devcontainer.json`, and it adds no Codespaces grant; the kit reads it from `<org>/codespace`'s `stoily.json` on GitHub at every setup, so a change needs no Rebuild. Empty = no add-on. Name a repo of the same owner as `<org>/codespace` (a private repo of another account is skipped with one ℹ line). Needs this repo's current `.github/stoily-render.js` in your copy (an older one refuses the key and the updater's run goes red). Whoever can push to `<org>/codespace` or to the add-on repo writes text those assistants read as rules: read [What an org owner decides](org-owner.md#what-an-org-owner-decides). |
 | `agents` | `""` | The org's AI assistants ([The org's AI assistants](#the-orgs-ai-assistants-agents)), which decides only whether GitHub Copilot is offered: `""` (the default: it is), `"codex"` (it is not), `"copilot"`, `"codex,copilot"` or `"copilot,codex"`; nothing else is accepted. **Not a Feature option:** the updater checks it and never writes it into `devcontainer.json`; the kit reads it from `<org>/codespace`'s `stoily.json` on GitHub at every setup, so a change needs no Rebuild. Copilot needs a Copilot plan or seat on each member's own GitHub account and the org's "Copilot CLI" policy on, and connects directly (no egress proxy). Needs this repo's current `.github/stoily-render.js` in your copy (an older one refuses the key and the updater's run goes red). |
 | `optin` | `""` | **Retired in kit 3.50.0: accepted and ignored** (Antigravity is built in). Assistants the org opted into beyond `agents` ([`optin` and `runtime`](#optin-and-runtime)): up to 16 lowercase names (`a`–`z`, `0`–`9`, an inner `-`; at most 32 characters each), comma-separated, each at most once, never `codex` or `copilot` (those go in `agents`). **Not a Feature option:** the updater checks its shape only and never writes it into `devcontainer.json`; a kit that does not read it ignores it. An opted-in assistant may run with weaker isolation than Codex. Needs this repo's current `.github/stoily-render.js` in your copy (an older one refuses the key and the updater's run goes red). Whoever can push to `<org>/codespace` controls which assistants the org's Codespaces run: read [What an org owner decides](org-owner.md#what-an-org-owner-decides). |
 | `imageGeneration` | `""` | Codex's image generation tool ([`imageGeneration`](#imagegeneration)): `""` (the default) = Codex's image tool off; `"on"` = on for this org; nothing else is accepted (a kit that reads another value anyway keeps the tool off). **Not a Feature option:** the updater checks it and never writes it into `devcontainer.json`; the kit (3.53.0 or later; an older kit ignores it, so the tool stays off) reads it from `<org>/codespace`'s `stoily.json` on GitHub at every setup, so a change needs no Rebuild and takes effect at the next Codex start. It turns on the tool only: say in your org add-on's rules when a generated image is right. Needs this repo's current `.github/stoily-render.js` in your copy (an older one refuses the key and the updater's run goes red). |
@@ -110,11 +114,12 @@ The measurements are [TESTING.md](../TESTING.md) track 14.
 ## Org add-on (`addonRepo`)
 
 Since kit 3.25.0 an org can ADD its own standing rules and playbooks to the assistants in its Codespaces: an **add-on**, a
-small GitHub repo named by `addonRepo` in the org's `.devcontainer/stoily.json`. Antigravity, Codex and GitHub Copilot
-read its rules; Claude does not get them yet. The kit adds its
+small GitHub repo named by `addonRepo` in the org's `.devcontainer/stoily.json`. Antigravity, Claude (kit 3.69.0), Codex
+and GitHub Copilot read its rules. The kit adds its
 `rules.md` to the locked rules it writes for them (Codex's are in `~/.codex/AGENTS.md`, the file this page names), after the
 Stoily rules and inside a frame of the kit's own, and installs its skills (playbooks an assistant opens when a task
-needs one: SEO, a country's shop conventions …) into `~/.agents/skills`. A sample add-on is in
+needs one: SEO, a country's shop conventions …) into `~/.agents/skills`. Claude has both in its own home:
+`~/.claude/rules/stoily-addon.md`, and links to the same skills in `~/.claude/skills`. A sample add-on is in
 [docs/addon-example/](addon-example/).
 
 ```
@@ -131,6 +136,8 @@ needs one: SEO, a country's shop conventions …) into `~/.agents/skills`. A sam
  ~/.codex/AGENTS.md   the Stoily rules, then
                       the add-on in the kit's frame
  ~/.agents/skills/<name>/SKILL.md
+ (Claude: ~/.claude/rules/stoily-addon.md
+  and ~/.claude/skills/<name>)
 ```
 
 - **The key:** `"addonRepo": "owner/name"` (the repo's default branch) or `"owner/name@ref"` (a branch or
@@ -198,7 +205,8 @@ needs one: SEO, a country's shop conventions …) into `~/.agents/skills`. A sam
   next to it, never deleted (Codex's own `~/.codex/skills/.system` is left alone), into
   `~/.agents/.stoily-set-aside/<time>/` or `~/.codex/.stoily-set-aside/<time>/` (move the folder back to
   undo); a skill that cannot be moved is named, with the `mv` to run by hand. With no add-on the kit leaves
-  those folders exactly as they are.
+  those folders exactly as they are. In `~/.claude/skills` your own skills stay; only one with the same name as a skill of
+  the add-on is moved, to `~/.claude/.stoily-set-aside/<time>/`.
 - **Branches and tags (`@ref`).** The kit reads the ref again at every setup. Work on a `next` branch and
   try it from a Codespace that names `@next`; for daily work name a tag (`@v1`). A tag is only as fixed as
   the people who can push to the add-on repo keep it; a 40-character commit sha (`@<sha>`) is the form
