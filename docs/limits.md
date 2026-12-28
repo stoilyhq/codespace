@@ -40,10 +40,10 @@
   `set_store_language`, `create_category`, `update_category`, `move_category`, `upsert_product`, `set_product_prices`,
   `set_product_image`, `set_logo`, `create_image_upload`, `upload_image`, `create_store`,
   `publish_all_drafts` and others. The assistant shows a plain summary ending "— yes to go ahead?" and waits for your yes
-  in the chat (the demo brief's NEW products excepted). That is a rule it keeps, not code. **Some shop settings
-  ask for a typed sentence, not a yes** (`set_store_config`, `set_store_language`, nearly all of [the shop's
-  setup](every-day.md#set-up-the-shop-kit-3671) since kit 3.67.1, and `publish_all_drafts`): the chat
-  shows the change and one sentence, and you type it yourself; Stoily changes nothing before that. (In Codex's case a
+  in the chat (the demo brief's NEW products excepted). That is a rule it keeps, not code. **For shop
+  settings and nearly all of [the shop's setup](every-day.md#set-up-the-shop-kit-3671) Stoily itself asks** (kit 3.71.0):
+  one yes for a list of normal changes, a typed sentence for an important one (a web address, tax, a product photo that
+  goes, `publish_all_drafts` and others). Stoily changes nothing before that. (In Codex's case a
   click of its own comes before `create_store` and `publish_all_drafts` too: kit 3.16.1, auto on and off alike. Under
   `codex exec` nobody can give the yes, so the rules call no live tool there; use interactive `codex` for them.) `upsert_product` overwrites an
   existing SKU's price and description (the assistant shows what changes first).

@@ -8,14 +8,14 @@ assistant](../README.md#which-assistant).
 
 - They work on Stoily stores only: anything else gets one line, `I only work on Stoily stores here.`, and what they
   can do. Page changes are drafts, and before each LIVE change they say what will change and wait for your yes in the
-  chat (for some shop settings: for a sentence you type). An assistant keeps these by its rules: a strong default, not a
+  chat (for an important one: for a sentence you type). An assistant keeps these by its rules: a strong default, not a
   wall.
 - They reach Stoily only through the kit's own `stoily` program, with the Codespace's one Stoily sign-in, which they
   never see ([Sign-ins](sign-ins.md)). The program refuses any call that names another store than the one the chat is
   on: the answer starts `stoily-kit refused`, and the call never reaches Stoily.
 - **They can set up the shop** (kit 3.67.1), when an Owner or Admin of the store asks: domains, languages, the words on
   buttons, delivery prices, tax and redirects ([what each one can do](every-day.md#set-up-the-shop-kit-3671)).
-  Nearly every one of these changes needs a sentence that you type.
+  One yes answers a whole list of these changes; an important one needs a sentence that you type.
 - None of them touches payments, orders, customers, e-mail settings, apps or the store's members, and none buys a domain or
   changes a DNS record.
 - **A side chat can write in the folder of every store.** It starts in the main folder, which holds them all. The kit keeps
@@ -241,11 +241,11 @@ The honest limits — this is a lock on Codex, not on the person at the keyboard
   itself asks (a click) only before `create_store` and `publish_all_drafts`. The other LIVE tools
   (store settings and language, categories, products, prices, product images, the logo, `create_image_upload`,
   `upload_image`, …) and every draft tool run with no Codex click: the only gate before a LIVE one is
-  your yes in the chat, which Codex keeps by its rules, not by code. (For some shop settings, for nearly all of [the
-  shop's setup](every-day.md#set-up-the-shop-kit-3671), and for publishing, Stoily itself asks for a sentence you
-  type. Since kit 3.70.0 code checks in Codex and Claude that you typed it: a sentence the assistant made up is not sent. In
-  Antigravity and GitHub Copilot that is still a rule the assistant keeps.) Text that steers Codex (a fetched
-  page, `source/`, `stoily/inputs/`, a tool answer) can therefore become a LIVE price, setting, logo or
+  your yes in the chat, which Codex keeps by its rules, not by code. (For shop settings, for nearly all of [the
+  shop's setup](every-day.md#set-up-the-shop-kit-3671), for publishing, and where a photo or a draft would be lost, Stoily
+  itself asks: one yes for a list, a sentence for an important change. In Codex and Claude code checks that you typed it, and
+  a yes counts only as your very next message (kit 3.71.0). In Antigravity and GitHub Copilot nothing can check it.)
+  Text that steers Codex (a fetched page, `source/`, `stoily/inputs/`, a tool answer) can therefore become a LIVE price, setting, logo or
   upload. Under `codex exec` those would run too (the rules call no live tool there: nobody can give
   the yes). What stays enforced: the click before creating a store and publishing, the tool allow-list,
   the kit's per-call store check (one store per folder; the lobby only lists stores and shows a card),
