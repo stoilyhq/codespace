@@ -67,6 +67,9 @@ which T4–T5 create. Track 13 needs a Copilot seat (Copilot is built in since k
 
 ## 0. Setup
 
+Where a section asks for this repo's current `.github/stoily-render.js` in the org's copy: a copy whose
+`stoily-update.yml` names `update-shared.yml` always renders with it, whatever file it holds.
+
 | ID | Do | Pass when | Status |
 |---|---|---|---|
 | T0 | `<org>`/codespace: `.devcontainer/stoily.json` has your org or still `YOUR-ORG` (= the repo's owner), and Actions → stoily-update ran green and committed `.devcontainer/devcontainer.json` (first line `// GENERATED from stoilyhq/codespace`, grant `"<org>/*"`, Feature `stoily:<major>` — the major of this repo's template). Then Code → Codespaces → **Create**. Approve the repository access. Read the `3/6 check` output of the first terminal's `go` (or run `check` in another terminal) | the first lines show `org <org>: the org and the Codespace grant (<org>/*) agree` and `kit v<version> unedited` ✅; every line ✅ except "not signed in" / "no stores" (⚠). The **sandbox** line must read "writes only inside its folder, no network" ✅. Kit 3.29: once the kit proxy has run, a row reads "✅ no Stoily call ran out of time since <time> (the kit proxy's log starts there)"; a `check` typed before that reads "ℹ no Stoily call logged yet (the kit proxy keeps its log from its next start)" — both fine. If it says the sandbox does not start, STOP and report the output — nothing below is safe without it. | never run in a Codespace |
