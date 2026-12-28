@@ -25,7 +25,9 @@ one to your store in Stoily. Both come by email.
 
 Changes to your pages wait as **drafts**. Your customers see them only after somebody publishes them in Stoily
 admin (Content → Pages → Drafts). A change that goes live at once, such as a price, a product or the logo, always
-waits for your yes in the chat first. For some shop settings you type a short sentence instead.
+waits for your yes in the chat first. Several shop settings at once are one list, with one yes. For an important change,
+such as your web address or tax, you type a short sentence instead
+([how the chat asks](docs/every-day.md#set-up-the-shop-kit-3671)).
 
 **Your work saves itself**, about 3 minutes after the last change. There is nothing to press.
 
