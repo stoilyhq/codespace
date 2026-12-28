@@ -155,6 +155,6 @@ This is how it goes in the terminal, with Codex:
   timeout as usual. A side chat alone is not kept awake.
 - **Turning it off:** set `"auto": "off"` in `stoily.json`. Codex then also asks before every kit
   program (the Stoily tools ask exactly as in auto mode), and a store is opened in the terminal (`open-store`, see
-  [A new store](stores.md#a-new-store)). Only this needs your org's copy of
-  `.github/stoily-render.js` to be this version (the updater does not update it; an older one refuses
-  `"off"`): copy it from this repo first.
+  [A new store](stores.md#a-new-store)). Only this, in a [copy with an updater of its own](updates.md#which-updater-your-copy-has),
+  needs that copy's `.github/stoily-render.js` to be this version (an older one refuses `"off"`): copy it from this
+  repo first.

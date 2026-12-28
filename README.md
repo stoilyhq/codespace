@@ -1,5 +1,7 @@
 # Stoily Codespace
 
+This is for people whom an active Stoily partner has invited. Without an invitation you cannot open a store here.
+
 Build and run your [Stoily](https://stoily.com) stores by chatting with an AI assistant, in your browser. There
 are no commands to remember: you say what you want in your own words, and the assistant guides you.
 

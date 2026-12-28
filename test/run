@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Offline tests for the Stoily Codespace template: `bash test/run`. No AI, no sign-in, no network:
 # the workflow guards, the starter template, the renderer (.github/stoily-render.js) and the updater's
-# own steps (.github/workflows/stoily-update.yml), run as GitHub runs them against a stub curl and
-# local git origins.
+# own steps (.github/workflows/update-shared.yml, which every copy's stoily-update.yml calls), run as GitHub
+# runs them against a stub curl and local git origins.
 set -uo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 T="$(mktemp -d)" && [ -d "$T" ] || { echo "test/run: mktemp failed"; exit 1; }
@@ -34,16 +34,37 @@ for wf in "$REPO"/.github/workflows/*.y*ml; do
   eq="$(grep -cE "^    if: github\.repository == 'stoilyhq/codespace'( && github\.ref == 'refs/heads/main')?[[:space:]]*(#.*)?\$" "$wf")"
   ne="$(grep -cE "^    if: github\.repository != 'stoilyhq/codespace'[[:space:]]*(#.*)?\$" "$wf")"
   case "$(basename "$wf")" in
-    stoily-update.yml) want="0 $jobs"; kind="!= (only in an org's copy)" ;;
+    stoily-update.yml|update-shared.yml) want="0 $jobs"; kind="!= (only in an org's copy)" ;;
     *)                 want="$jobs 0"; kind="== (never in an org's copy)" ;;
   esac
   if [ "$jobs" -gt 0 ] && [ "$eq $ne" = "$want" ]; then ok "$(basename "$wf"): all $jobs job(s) guarded $kind"
   else no "$(basename "$wf"): $jobs job(s), $eq guarded ==, $ne guarded != — want every job $kind"; fi
 done
-UW="$REPO/.github/workflows/stoily-update.yml"
-is "the updater exists" "$([ -f "$UW" ] && echo yes)" yes
-is "…triggers: daily schedule, Run workflow, a push of stoily.json" "$(grep -cE '^  schedule:$|^  workflow_dispatch:$|^      - \.devcontainer/stoily\.json$' "$UW")" 3
-is "…may write contents (it commits devcontainer.json)" "$(grep -cE '^  contents: write' "$UW")" 1
+# The CALLER (stoily-update.yml, what an org's copy runs) says when; the SHARED file (update-shared.yml, in
+# stoilyhq/codespace) holds every step. code <file>: the file without its comments and empty lines.
+CW="$REPO/.github/workflows/stoily-update.yml" UW="$REPO/.github/workflows/update-shared.yml"
+code() { sed -E 's/(^|[[:space:]]+)#.*$//' "$1" | grep -v '^[[:space:]]*$'; }
+is "the caller (stoily-update.yml), whole: three triggers, contents: write, one guarded job that calls the shared file @main" "$(code "$CW")" "name: stoily-update
+on:
+  schedule:
+    - cron: \"23 5 * * *\"
+  workflow_dispatch:
+  push:
+    branches: [\"**\"]
+    paths:
+      - .devcontainer/stoily.json
+permissions:
+  contents: write
+jobs:
+  render:
+    if: github.repository != 'stoilyhq/codespace'
+    uses: stoilyhq/codespace/.github/workflows/update-shared.yml@main"
+is "the shared updater exists" "$([ -f "$UW" ] && echo yes)" yes
+is "…workflow_call is its ONLY trigger, with no inputs and no secrets" "$(code "$UW" | awk '/^on:/{o=1;next} o && /^[a-z]/{o=0} o')" "  workflow_call:"
+is "…contents: write is its ONLY permission (it commits devcontainer.json)" "$(code "$UW" | awk '/^permissions:/{o=1;next} o && /^[a-z]/{o=0} o') $(code "$UW" | grep -c 'permissions:')" "  contents: write 1"
+is "…the only secret it names is the caller's own GITHUB_TOKEN" "$(grep -oE 'secrets\.[A-Za-z_]+' "$UW" | sort -u)" "secrets.GITHUB_TOKEN"
+is "…one run at a time per branch, never cancelled halfway (here only: the caller has no concurrency)" "$(code "$UW" | awk '/^concurrency:/{o=1;next} o && /^[a-z]/{o=0} o')" '  group: stoily-update-${{ github.ref }}
+  cancel-in-progress: false'
 has "…finds the commit of the latest SUCCESSFUL push-to-main release run" "$(cat "$UW")" '"https://api.github.com/repos/stoilyhq/codespace/actions/workflows/release.yml/runs?branch=main&event=push&status=success&per_page=1"'
 has "…and fetches the template AT that commit" "$(cat "$UW")" '"https://raw.githubusercontent.com/stoilyhq/codespace/$sha/.devcontainer/devcontainer.json"'
 is "…never a branch's template (no /main/ or /released/ raw URL in .github or the README)" "$(cat "$REPO"/.github/workflows/*.y*ml "$REPO/README.md" | grep -cE 'raw\.githubusercontent\.com/stoilyhq/codespace/(main|released)/')" 0
@@ -52,7 +73,9 @@ is "…the runs lookup retries (--retry 3, with the token and without)" "$(grep 
 is "…and so does the GHCR manifest check" "$(grep -c "curl -sS --retry 3 -o /dev/null -w '%{http_code}' -I " "$UW")" 1
 is "…both compare errors (a failed call, an unexpected answer) say how to recover" "$(grep -c 'if stoilyhq rewrote history, delete the @<sha> from line 1' "$UW")" 2
 is "…checks out the branch (not the commit the run started on)" "$(grep -c 'with: { ref: "${{ github.ref }}" }' "$UW")" 1
-is "…no other template URL" "$(grep -c 'raw.githubusercontent.com' "$UW")" 1
+has "…and the renderer AT that same commit" "$(cat "$UW")" '-o "$RUNNER_TEMP/stoily-render.js" "https://raw.githubusercontent.com/stoilyhq/codespace/$sha/.github/stoily-render.js"'
+is "…no other raw URL" "$(grep -c 'raw.githubusercontent.com' "$UW")" 2
+is "…and never runs a renderer of the calling repo (an old copy would win)" "$(grep -c 'node \.github' "$UW")" 0
 gl="$(grep -n 'ghcr.io/v2/stoilyhq/codespace/stoily/manifests/' "$UW" | head -1 | cut -d: -f1)"; cl="$(grep -n '^ *git commit ' "$UW" | head -1 | cut -d: -f1)"
 is "…checks the rendered Feature version is on GHCR BEFORE it commits" "$([ -n "$gl" ] && [ -n "$cl" ] && [ "$gl" -lt "$cl" ] && echo before)" before
 has "…a missing version (404) → a notice, the job stays green" "$(cat "$UW")" 'is not published (yet) — devcontainer.json unchanged; the next run retries"; exit 0 ;;'
@@ -64,7 +87,7 @@ is "…runs on a push to main (the updater picks only push-to-main runs)" "$(awk
 is "…ONE job, test, that runs the suite (a run whose jobs are all skipped is not a green release)" "$(awk '/^jobs:/{j=1;next} j && /^  [A-Za-z0-9_-]+:/' "$RW" | tr -d ' ') $(grep -c '^    uses: ./.github/workflows/test.yml' "$RW")" "test: 1"
 is "…publishes nothing (no packages:, no contents: write, no publish step)" "$(grep -vE '^ *#' "$RW" | grep -cE 'packages:|contents: write|publish')" 0
 is "…and moves no branch (no git push, no refs API, no released)" "$(grep -cE 'git push|git/refs|released' "$RW")" 0
-has "…with the renderer, into devcontainer.json, naming the source commit" "$(cat "$UW")" 'node .github/stoily-render.js --source "$SHA" "$RUNNER_TEMP/template.json" .devcontainer/stoily.json .devcontainer/devcontainer.json'
+has "…renders the copy of stoily.json into devcontainer.json, naming the source commit" "$(cat "$UW")" 'node "$RUNNER_TEMP/stoily-render.js" --source "$SHA" "$RUNNER_TEMP/template.json" "$RUNNER_TEMP/stoily.json" .devcontainer/devcontainer.json'
 has "…and commits only when it changed (staged: a NEW file counts)" "$(cat "$UW")" 'git add .devcontainer/devcontainer.json
           if git diff --cached --quiet -- .devcontainer/devcontainer.json; then'
 is "…adding devcontainer.json only" "$(grep -cE '^ *git add ' "$UW") $(grep -E '^ *git add ' "$UW" | awk '{print $NF}')" "1 .devcontainer/devcontainer.json"
@@ -444,40 +467,76 @@ if [ "$(id -u)" = 0 ]; then ok "an unwritable output (skipped as root)"; else is
 is "a template without the stoily Feature → refused" "$(render "$RD/nofeat.json" "$RD/stoily.json" "$RD/nf-out.json" >/dev/null; echo "$? $([ -e "$RD/nf-out.json" ] && echo written || echo none)")" "1 none"
 
 echo "the updater's own steps, run as GitHub runs them (a stub curl for GHCR, a local origin)"
-is "the updater never runs on a tag push (push.branches set: path filters are skipped for tags)" "$(awk '/^  push:/{p=1;next} p && /^  [a-z]/{p=0} p' "$REPO/.github/workflows/stoily-update.yml" | grep -cE '^    branches: \["\*\*"\]')" 1
-# step_run <workflow> <part of a step name>: that step's `run: |` script
+is "the updater never runs on a tag push (push.branches set: path filters are skipped for tags)" "$(awk '/^  push:/{p=1;next} p && /^  [a-z]/{p=0} p' "$CW" | grep -cE '^    branches: \["\*\*"\]')" 1
+# step_run <workflow> <part of a step name>: that step's script (`run: |` or a one-line `run:`)
 step_run() { awk -v n="$2" '
   /^      - / { inb = 0; f = (index($0, n) > 0) }
   f && /^        run: \|$/ { inb = 1; next }
+  f && /^        run: [^|]/ { sub(/^        run: /, ""); print; next }
   inb && /^          / { sub(/^          /, ""); print; next }
   inb && /^ *[^ ]/ { inb = 0 }
 ' "$1"; }
 ghrun() { bash --noprofile --norc -eo pipefail "$@"; }   # GitHub's bash for run:
-step_run "$UW" 'a branch, never a tag' > "$T/upd-ref.sh"; step_run "$UW" 'still the placeholder' > "$T/upd-org.sh"; step_run "$UW" 'fetch the stoilyhq template' > "$T/upd-src.sh"; step_run "$UW" 'commit it when it changed' > "$T/upd-commit.sh"
-is "…the three steps found" "$([ -s "$T/upd-org.sh" ] && [ -s "$T/upd-src.sh" ] && [ -s "$T/upd-commit.sh" ] && echo yes)" yes
+step_run "$UW" 'a branch, never a tag' > "$T/upd-ref.sh"; step_run "$UW" 'still the placeholder' > "$T/upd-org.sh"; step_run "$UW" 'fetch the stoilyhq template' > "$T/upd-src.sh"; step_run "$UW" 'render .devcontainer/devcontainer.json' > "$T/upd-render.sh"; step_run "$UW" 'commit it when it changed' > "$T/upd-commit.sh"; step_run "$UW" 'go to the branch tip' > "$T/upd-tip.sh"
+is "…its steps, in this order (the renderer is fetched before anything runs it)" "$(sed -nE 's/^      - (name|uses): ([^ ]+ [^ ]+).*/\2/p' "$UW" | sed -E 's/@.*//')" "a branch,
+actions/checkout
+actions/setup-node
+go to
+fetch the
+the org
+render .devcontainer/devcontainer.json
+commit it"
+is "…every script found" "$(for f in ref org src render commit tip; do [ -s "$T/upd-$f.sh" ] || echo "no $f"; done)" ""
 is "a tag ref is the FIRST step's to refuse (its if:), before the checkout" "$(awk '/^    steps:/{s=1;next} s&&/^      - /{n++} s&&n==1' "$UW" | grep -c "^        if: github.ref_type != 'branch'")" 1
 out="$(ghrun "$T/upd-ref.sh" 2>&1)"; rc=$?
 is "…red, saying to choose a branch" "$rc $(grep -c '^::error::stoily-update runs on a branch: choose one (main) under Run workflow, not a tag' <<<"$out")" "1 1"
 UR="$T/upd"; git init -q --bare "$UR-origin.git"; git init -q -b main "$UR"; git -C "$UR" remote add origin "$UR-origin.git"
-mkdir -p "$UR/.devcontainer" "$UR/.github"; cp "$REPO/.devcontainer/stoily.json" "$UR/.devcontainer/stoily.json"; cp "$RJ" "$UR/.github/stoily-render.js"
-: > "$T/gh-out"
-out="$(cd "$UR" && GITHUB_OUTPUT="$T/gh-out" ghrun "$T/upd-org.sh" 2>&1)"; rc=$?
-is "stoily.json still YOUR-ORG → the first step exits 0" "$rc" 0
-has "…with a notice saying what to do" "$out" '::notice::set "org" in .devcontainer/stoily.json (it is still YOUR-ORG)'
-is "…and tells the later steps to skip" "$(cat "$T/gh-out")" "skip=1"
-cp "$UR/.devcontainer/stoily.json" "$T/stoily.keep"; printf '{\n  // set your org here\n  "org": "YOUR-ORG"\n}\n' > "$UR/.devcontainer/stoily.json"; : > "$T/gh-out"
-out="$(cd "$UR" && GITHUB_OUTPUT="$T/gh-out" ghrun "$T/upd-org.sh" 2>&1)"; rc=$?; cp "$T/stoily.keep" "$UR/.devcontainer/stoily.json"
-is "a stoily.json WITH comments, still YOUR-ORG → the same notice + skip (not a red run)" "$rc $(grep -c '::notice::set "org"' <<<"$out") $(cat "$T/gh-out")" "0 1 skip=1"
-is "…every later step honours it (and the template step's own skip)" "$(grep -cE "^        if: steps\.org\.outputs\.skip != '1'( && steps\.src\.outputs\.skip != '1')?\$" "$UW") $(grep -c "^        if: steps.org.outputs.skip != '1' && steps.src.outputs.skip != '1'\$" "$UW")" "3 2"
-printf '{"org":"%s"}\n' "$ORG" > "$UR/.devcontainer/stoily.json"; : > "$T/gh-out"
-out="$(cd "$UR" && GITHUB_OUTPUT="$T/gh-out" ghrun "$T/upd-org.sh" 2>&1)"; rc=$?
-is "an org set → no notice, no skip" "$rc $(grep -c notice <<<"$out") $(cat "$T/gh-out")" "0 0 "
-is "…the repo owner's own org, in any letter case → no warning" "$(cd "$UR" && for w in "$ORG" "${ORG^^}"; do GITHUB_REPOSITORY_OWNER="$w" GITHUB_OUTPUT="$T/gh-out" ghrun "$T/upd-org.sh" 2>&1; done; cat "$T/gh-out")" ""
-printf '{"org":"x\\n::error::y"}\n' > "$UR/.devcontainer/stoily.json"
-is "an org that is no GitHub name → nothing printed here (the renderer refuses it)" "$(cd "$UR" && GITHUB_REPOSITORY_OWNER=someone-else GITHUB_OUTPUT="$T/gh-out" ghrun "$T/upd-org.sh" 2>&1; cat "$T/gh-out")" ""
-printf '{"org":"%s"}\n' "$ORG" > "$UR/.devcontainer/stoily.json"
-out="$(cd "$UR" && GITHUB_REPOSITORY_OWNER=someone-else GITHUB_OUTPUT="$T/gh-out" ghrun "$T/upd-org.sh" 2>&1)"; rc=$?
-is "an org that is not the repo's owner → a warning naming both, and the render goes on" "$rc $(grep -c "^::warning::\"org\" in .devcontainer/stoily.json is $ORG, but this repository belongs to someone-else" <<<"$out") $(cat "$T/gh-out")" "0 1 "
+mkdir -p "$UR/.devcontainer"   # and no renderer: the calling repo has none
+# The org step. It reads stoily.json with the FETCHED renderer and leaves a copy for the render in RUNNER_TEMP.
+mkdir -p "$T/rt"; cp "$RJ" "$T/rt/stoily-render.js"
+cfg="$UR/.devcontainer/stoily.json"
+orgstep() { # orgstep <repo owner> <stoily.json text, or "" = no file>: the org step, as GitHub runs it
+  rm -f "$T/rt/stoily.json" "$cfg"; [ -z "$2" ] || printf '%s' "$2" > "$cfg"; cp "$cfg" "$T/stoily.keep" 2>/dev/null || : > "$T/stoily.keep"
+  : > "$T/gh-out"; (cd "$UR" && GITHUB_REPOSITORY_OWNER="$1" GITHUB_OUTPUT="$T/gh-out" RUNNER_TEMP="$T/rt" ghrun "$T/upd-org.sh" 2>&1)
+}
+kept() { cmp -s "$cfg" "$T/stoily.keep" && echo kept; }
+# still YOUR-ORG: the copy gets the repo's owner, every other byte stays, the repo's own file is not touched
+filled() { # filled <what> <stoily.json text>: the copy must be the text with YOUR-ORG → the owner, and nothing else
+  out="$(orgstep "$ORG" "$2")"; rc=$?
+  is "$1 → the copy names the repo's owner, every other byte kept; stoily.json itself untouched" "$rc $(cat "$T/rt/stoily.json") $(kept)" "0 $(sed -E "s/YOUR-ORG/$ORG/I" <<<"$2") kept"
+  is "…with a notice naming the owner, and no skip" "$(grep -c "^::notice::\"org\" in .devcontainer/stoily.json is still YOUR-ORG: rendered for this repository's owner, $ORG (nothing to do)" <<<"$out") $(wc -l <<<"$out" | tr -d ' ') $(cat "$T/gh-out")" "1 1 "
+}
+filled "the template's own stoily.json" "$(cat "$REPO/.devcontainer/stoily.json")"
+filled "a lower-case your-org" '{"org":"your-org","owner":"boss"}'
+filled "YOUR-ORG with comments and odd spaces" '{
+  // set your org here
+  "org"  :   "YOUR-ORG" , /* or leave it */
+  "maxHours": "6"
+}'
+filled "YOUR-ORG on the line after its key" '{ "org":
+    "YOUR-ORG" }'
+filled "YOUR-ORG beside a repoService" '{"org":"YOUR-ORG","repoService":"https://repos.example.com/v1/store-repos"}'
+is "a comment that repeats the pair is no trap: the real one is replaced too" "$(orgstep "$ORG" '{ // "org": "YOUR-ORG" = the owner of this repo
+ "org": "YOUR-ORG" }' >/dev/null; echo "$? $(node "$RJ" --org "$T/rt/stoily.json")")" "0 $ORG"
+is "an owner that starts with a digit" "$(orgstep 4shops '{"org":"YOUR-ORG"}' >/dev/null; echo "$? $(cat "$T/rt/stoily.json")")" '0 {"org":"4shops"}'
+# read back after the replacement: a spelling the replacement does not know is an error, never a grant
+for body in '{"org":"YOUR\u002dORG"}' '{"org": /* here */ "YOUR-ORG"}' '{"\u006frg":"YOUR-ORG"}'; do
+  out="$(orgstep "$ORG" "$body")"; rc=$?
+  is "$body (the placeholder, but not replaced) → red, saying what to type" "$rc $(grep -c "^::error::could not put $ORG in the place of YOUR-ORG — set \"org\" in .devcontainer/stoily.json to $ORG and commit; devcontainer.json unchanged\$" <<<"$out") $(kept)" "1 1 kept"
+done
+# an org that is set: copied as it is
+for c in "$ORG|the repo owner's own org" "${ORG^^}|…in another letter case"; do
+  out="$(orgstep "${c%%|*}" "{\"org\":\"$ORG\"}")"; rc=$?
+  is "${c#*|} → silent, the copy is the file" "$rc [$out] $(cat "$T/gh-out")$(cmp "$cfg" "$T/rt/stoily.json" && echo same)" "0 [] same"
+done
+out="$(orgstep someone-else "{\"org\":\"$ORG\"}")"; rc=$?
+is "an org that is not the repo's owner → a warning naming both, and the render goes on with the org as it is" "$rc $(grep -c "^::warning::\"org\" in .devcontainer/stoily.json is $ORG, but this repository belongs to someone-else" <<<"$out") $(cat "$T/gh-out")$(cmp "$cfg" "$T/rt/stoily.json" && echo same)" "0 1 same"
+is "an org that is no GitHub name → nothing printed here (the renderer refuses it)" "$(orgstep someone-else '{"org":"x\n::error::y"}'; cat "$T/gh-out")" ""
+is "…nor for a file that is not JSON (the renderer refuses that too)" "$(orgstep "$ORG" '{"org": "x" /* not closed'; echo "rc=$?")" "rc=0"
+out="$(orgstep "$ORG" "")"; rc=$?
+is "no stoily.json → red, saying so" "$rc $out" "1 ::error::this repository has no .devcontainer/stoily.json — devcontainer.json unchanged"
+is "…every step after the fetch honours its skip" "$(grep -c "^        if: steps\.src\.outputs\.skip != '1'\$" "$UW") $(grep -c 'outputs\.skip' "$UW")" "3 3"
+printf '{"org":"%s"}\n' "$ORG" > "$cfg"
 node "$RJ" "$tpl" "$UR/.devcontainer/stoily.json" "$UR/.devcontainer/devcontainer.json"
 git -C "$UR" add -A && git -C "$UR" commit -qm base && git -C "$UR" push -q origin HEAD:main
 mkdir -p "$T/curlstub"
@@ -485,7 +544,8 @@ mkdir -p "$T/curlstub"
 # rc 0, the error page on stdout); -w '%{http_code}' prints the code (000 with no connection).
 # Modes: $T/runs-mode = ok (the body in $T/runs-body) | http:<code> | auth:<code> (that code WITH the
 # Authorization header, the body without it) | net;  $T/tok-mode = ok | http:<code> | net;
-# $T/curl-rc for the GHCR manifest = 0 (200) | an HTTP code | net.
+# $T/curl-rc for the GHCR manifest = 0 (200) | an HTTP code | net;  $T/raw-mode for the renderer's download = none (the
+# file) | http:<code> | net.
 cat > "$T/curlstub/curl" <<CURL
 #!/usr/bin/env bash
 f=0 o="" url="" w="" auth=0 prev=""
@@ -504,7 +564,12 @@ case "\$url" in
     case "\$m" in http:*) fail "\${m#http:}" ;; auth:*) [ "\$auth" = 1 ] && fail "\${m#auth:}"; cat "$T/cmp-body" ;; net) net ;; *) cat "$T/cmp-body" ;; esac ;;
   https://api.github.com/*) echo "\$url auth=\$auth" >> "$T/curl.log"; m="\$(cat "$T/runs-mode")"
     case "\$m" in http:*) fail "\${m#http:}" ;; auth:*) [ "\$auth" = 1 ] && fail "\${m#auth:}"; cat "$T/runs-body" ;; net) net ;; *) cat "$T/runs-body" ;; esac ;;
-  https://raw.githubusercontent.com/*) echo "\$url" >> "$T/curl.log"; cp "$tpl" "\$o" ;;
+  https://raw.githubusercontent.com/*) echo "\$url" >> "$T/curl.log"; m="\$(cat "$T/raw-mode" 2>/dev/null)"
+    case "\$url" in
+      */.github/stoily-render.js) case "\$m" in http:*) fail "\${m#http:}" ;; net) net ;; esac; cp "$RJ" "\$o" ;;
+      */.devcontainer/devcontainer.json) cp "$tpl" "\$o" ;;
+      *) exit 2 ;;
+    esac ;;
   *manifests/*) echo "\$url" >> "$T/curl.log"; m="\$(cat "$T/curl-rc")"
     case "\$m" in 0) code 200 ;; net) net ;; *) fail "\$m" ;; esac ;;
   *) exit 2 ;;
@@ -513,7 +578,7 @@ CURL
 chmod +x "$T/curlstub/curl"
 SHA1="0123456789abcdef0123456789abcdef01234567"
 src() { # src <runs-mode> [<body>]: the template step, as GitHub runs it
-  echo "$1" > "$T/runs-mode"; printf '%s' "${2:-}" > "$T/runs-body"; : > "$T/gh-out"; : > "$T/curl.log"; mkdir -p "$T/rt"; rm -f "$T/rt/template.json"
+  echo "$1" > "$T/runs-mode"; printf '%s' "${2:-}" > "$T/runs-body"; : > "$T/gh-out"; : > "$T/curl.log"; mkdir -p "$T/rt"; rm -f "$T/rt/template.json" "$T/rt/stoily-render.js"
   (cd "$UR" && PATH="$T/curlstub:$PATH" GITHUB_OUTPUT="$T/gh-out" RUNNER_TEMP="$T/rt" GITHUB_TOKEN=tok ghrun "$T/upd-src.sh" 2>&1)
 }
 out="$(src ok "{\"total_count\":1,\"workflow_runs\":[{\"head_sha\":\"$SHA1\"}]}")"; rc=$?
@@ -521,6 +586,7 @@ is "a green release run → its head_sha is the source" "$rc $(cat "$T/gh-out")"
 has "…the runs asked for: release.yml, main, push, success" "$(cat "$T/curl.log")" "https://api.github.com/repos/stoilyhq/codespace/actions/workflows/release.yml/runs?branch=main&event=push&status=success&per_page=1"
 has "…the template fetched AT that commit" "$(cat "$T/curl.log")" "https://raw.githubusercontent.com/stoilyhq/codespace/$SHA1/.devcontainer/devcontainer.json"
 is "…into RUNNER_TEMP" "$(cmp -s "$T/rt/template.json" "$tpl" && echo fetched)" fetched
+is "…and the renderer from that same commit, beside it" "$(grep -cxF "https://raw.githubusercontent.com/stoilyhq/codespace/$SHA1/.github/stoily-render.js" "$T/curl.log") $(cmp -s "$T/rt/stoily-render.js" "$RJ" && echo fetched)" "1 fetched"
 out="$(src ok '{"total_count":0,"workflow_runs":[]}')"; rc=$?
 is "no successful release yet (an empty list) → green, skip, nothing fetched" "$rc $(cat "$T/gh-out") $(grep -c raw.githubusercontent "$T/curl.log")" "0 skip=1 0"
 has "…with a notice" "$out" "::notice::stoilyhq/codespace has no successful release yet"
@@ -570,7 +636,6 @@ is "…a new commit holding devcontainer.json only" "$([ "$(git -C "$UR" rev-par
 is "…stoily.json is not committed by it" "$(git -C "$UR" status --porcelain | cut -c4-)" ".devcontainer/stoily.json"
 # Two runs queued on one branch: run 1 started at C1 (a stoily.json push) and pushed its render (C2);
 # run 2, started at C1 too, must render from C2: "current", never a push rejected as non-fast-forward.
-step_run "$UW" 'go to the branch tip' > "$T/upd-tip.sh"
 printf '{"org":"%s","owner":"boss2"}\n' "$ORG" > "$UR/.devcontainer/stoily.json"
 git -C "$UR" add .devcontainer/stoily.json && git -C "$UR" commit -qm "stoily.json: owner boss2" && git -C "$UR" push -q origin HEAD:main
 c1="$(git -C "$UR" rev-parse HEAD)"
@@ -736,6 +801,49 @@ cmpmode ok '{"status":"behind"}'; out="$(UDIR="$U10" USHA="$SHA_C" upd 0)"; rc=$
 is "a sha-less render line 1 + the same rest over an exact GENERATED HEAD → compared whole: committed and pushed" "$rc $(pushed "$U10") | $(git -C "$U10" show HEAD:.devcontainer/devcontainer.json | head -1)" "0 chore: render stoilyhq/codespace@$SHA_C + stoily.json into .devcontainer/devcontainer.json | $gl0"
 has "…through the downgrade guard (compared @C with the committed @B)" "$(cat "$T/curl.log")" "compare/$SHA_C...$SHA_B"
 has "…and the GHCR check" "$(cat "$T/curl.log")" "https://ghcr.io/v2/stoilyhq/codespace/stoily/manifests/"
+
+echo "the whole updater, step after step, in a new org's repo (no renderer in it, org still YOUR-ORG)"
+# whole <repo dir> <repo owner>: every step's script in the workflow's order, stopping at the first red one and
+# leaving out what an `if:` on the fetch step's skip leaves out. checkout = the clone; prints each step's name.
+whole() {
+  local d="$1" s sha=""; rm -rf "$T/wrt"; mkdir -p "$T/wrt"; : > "$T/curl.log"
+  for s in tip src org render commit; do
+    : > "$T/gh-out"; echo "== $s"
+    (cd "$d" && PATH="$T/curlstub:$PATH" REF=main SHA="$sha" GITHUB_TOKEN=tok GITHUB_REPOSITORY_OWNER="$2" GITHUB_OUTPUT="$T/gh-out" RUNNER_TEMP="$T/wrt" ghrun "$T/upd-$s.sh" 2>&1) || return 1
+    [ "$s" = src ] || continue
+    sha="$(sed -n 's/^sha=//p' "$T/gh-out")"; ! grep -qx 'skip=1' "$T/gh-out" || return 0
+  done
+}
+tip() { git --git-dir="$1-origin.git" rev-parse main; }
+W="$T/whole"; git init -q --bare "$W-origin.git"; git init -q -b main "$W"; git -C "$W" remote add origin "$W-origin.git"
+mkdir -p "$W/.devcontainer"; cp "$tpl" "$REPO/.devcontainer/stoily.json" "$W/.devcontainer/"; git -C "$W" add -A && git -C "$W" commit -qm "Initial commit" && git -C "$W" push -q origin HEAD:main; w0="$(tip "$W")"
+echo ok > "$T/runs-mode"; printf '{"workflow_runs":[]}' > "$T/runs-body"; echo 0 > "$T/curl-rc"; cmpmode http:500
+out="$(whole "$W" "$ORG")"; rc=$?
+is "no green release yet → green, the later steps left out, nothing pushed" "$rc $(grep '^==' <<<"$out" | tr '\n' ' ')$([ "$(tip "$W")" = "$w0" ] && echo unmoved)" "0 == tip == src unmoved"
+printf '%s' "$okbody" > "$T/runs-body"
+for c in http:404 http:500 net; do
+  echo "$c" > "$T/raw-mode"; out="$(whole "$W" "$ORG")"; rc=$?; rm -f "$T/raw-mode"
+  is "the renderer cannot be fetched ($c) → red at that step, nothing rendered or pushed" "$rc $(grep '^==' <<<"$out" | tr '\n' ' ')$(git -C "$W" status --porcelain)$([ "$(tip "$W")" = "$w0" ] && echo unmoved)" "1 == tip == src unmoved"
+done
+out="$(whole "$W" "$ORG")"; rc=$?; w1="$(tip "$W")"
+is "the first run → one commit on the branch, devcontainer.json only" "$rc $(git --git-dir="$W-origin.git" rev-list --count "$w0..main") $(git --git-dir="$W-origin.git" show --name-only --format= main)" "0 1 .devcontainer/devcontainer.json"
+git -C "$W" show "$w1:.devcontainer/devcontainer.json" > "$T/w1.json"
+is "…its one grant is the owner's repos" "$(rj "$T/w1.json" 'console.log(JSON.stringify(j.customizations.codespaces.repositories))')" "{\"$ORG/*\":{\"permissions\":{\"contents\":\"write\"}}}"
+is "…the Feature's org is the owner, and YOUR-ORG is nowhere in the file" "$(rj "$T/w1.json" "console.log(j.features['ghcr.io/stoilyhq/codespace/stoily:$MAJOR'].org)") $(grep -ci 'your-org' "$T/w1.json")" "$ORG 0"
+is "…its first line names the release it came from" "$(head -1 "$T/w1.json")" "// GENERATED from stoilyhq/codespace@$SHA1 — edit .devcontainer/stoily.json"
+is "…stoily.json is the template's, still YOUR-ORG" "$(git -C "$W" show "$w1:.devcontainer/stoily.json" | cmp - "$REPO/.devcontainer/stoily.json" && echo same)" same
+out="$(whole "$W" "$ORG")"; rc=$?
+is "the same run again → nothing to commit, the branch unmoved" "$rc $(tip "$W") $(tail -1 <<<"$out")" "0 $w1 devcontainer.json is current"
+out="$(whole "$W" new-name)"; rc=$?; w2="$(tip "$W")"; git -C "$W" show "$w2:.devcontainer/devcontainer.json" > "$T/w2.json"
+is "the org was renamed → the next run commits the new name, the old one is nowhere in the file" "$rc $(git --git-dir="$W-origin.git" rev-list --count "$w1..main") $(rj "$T/w2.json" 'console.log(Object.keys(j.customizations.codespaces.repositories).join(" "))') $(grep -c "$ORG" "$T/w2.json")" "0 1 new-name/* 0"
+printf '{"org":"%s" /* not closed\n' "$ORG" > "$W/.devcontainer/stoily.json"; git -C "$W" commit -qam "a broken stoily.json" && git -C "$W" push -q origin HEAD:main; w3="$(tip "$W")"
+out="$(whole "$W" "$ORG")"; rc=$?
+is "a stoily.json that is not JSON → red at the render, nothing pushed" "$rc $(grep '^==' <<<"$out" | tail -1) $(grep -c 'is not valid JSON' <<<"$out") $([ "$(tip "$W")" = "$w3" ] && echo unmoved)" "1 == render 1 unmoved"
+# an old renderer left in the repo is never run
+printf '{"org":"YOUR-ORG"}\n' > "$W/.devcontainer/stoily.json"; mkdir -p "$W/.github"; echo 'process.exit(7)' > "$W/.github/stoily-render.js"; git -C "$W" add -A && git -C "$W" commit -qm "an old renderer" && git -C "$W" push -q origin HEAD:main
+out="$(whole "$W" "$ORG")"; rc=$?
+is "a renderer in the org's own repo is ignored: the release's one renders" "$rc $(git --git-dir="$W-origin.git" log -1 --format=%s main | cut -c1-13)" "0 chore: render"
+
 echo
 echo "test/run: $pass passed, $fail failed"
 [ "$fail" = 0 ]
