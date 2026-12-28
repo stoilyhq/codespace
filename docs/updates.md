@@ -31,11 +31,16 @@ The install log is `/var/log/stoily/kit-install.log`.
 A change that needs a new major or a new setting comes with a new **template**, and the
 **updater** brings it to your org by itself:
 
+- <a name="which-updater-your-copy-has"></a>**Which updater your copy has.** Open its
+  `.github/workflows/stoily-update.yml`. It is short and names `update-shared.yml`: every step is in
+  stoilyhq/codespace, so a fix there reaches you by itself and there is never a file to copy. It is long: a copy made
+  before 2026-12-28, with an updater and a renderer (`.github/stoily-render.js`) of its own. It works as before; what
+  these pages say about copying a current renderer is for such a copy only, and it waits until `"org"` is set.
 - `.github/workflows/stoily-update.yml` runs **daily**, on **Run workflow**, and on every commit that
   changes `.devcontainer/stoily.json`. It asks GitHub for the latest **successful release run of
   stoilyhq/codespace triggered by a push to main** and fetches `.devcontainer/devcontainer.json` AT that
   run's commit (tests passed, Feature version published). No successful run yet = a notice and a green
-  skip; a GitHub API answer it cannot read = a red run (nothing committed). It renders it with your `stoily.json` (`.github/stoily-render.js`: the
+  skip; a GitHub API answer it cannot read = a red run (nothing committed). It renders it with your `stoily.json` (`stoily-render.js`, from that same commit: the
   comments go, the ONE grant `<org>/*` and the Feature's options are set, everything else is the
   template's) and commits `devcontainer.json` only when its body changed (a newer stoilyhq commit that only
   moves the `@sha` on the GENERATED first line is not committed) — and only when the Feature version
@@ -50,9 +55,10 @@ A change that needs a new major or a new setting comes with a new **template**, 
   rewrote its history, the compare may fail (a red run): delete the `@<sha>` from line 1 of
   `.devcontainer/devcontainer.json`, commit it (an edit left in a Codespace is not seen: the run reads
   the branch), and Run workflow.
-- It commits **`devcontainer.json` only** (it `git add`s nothing else), so the updater itself and the
-  renderer never change by themselves: copy a new one from stoilyhq/codespace by hand when its release
-  notes say so.
+- It runs in your repo, on your org's Actions minutes, with that run's own `GITHUB_TOKEN`; it takes no secret. Its
+  steps are Stoily's to change, as the kit is.
+- It commits **`devcontainer.json` only** (it `git add`s nothing else). `"org"` still `YOUR-ORG` = the owner of the
+  repo: it is filled in while rendering, never written into `stoily.json`.
 - It pushes to the branch it ran on with the workflow's token: a **branch protection** rule that
   blocks direct pushes to your default branch makes it fail (allow GitHub Actions, or render by hand).
 - In a PUBLIC repo GitHub pauses scheduled workflows after 60 days without activity. The updater no
@@ -90,9 +96,8 @@ says why.
 ### Coming from kit 1
 
 Kit 1 had groups (`groups.txt`, `work <code>`, `go -g`); they are gone. To move an org to
-kit 2, copy three files from stoilyhq/codespace into your `<org>/codespace` — `.devcontainer/stoily.json`,
-`.github/stoily-render.js` and `.github/workflows/stoily-update.yml` — set `"org"` (and your old
-Feature options) in `stoily.json`, commit, then Actions → stoily-update → **Run workflow**. Then in
+kit 2, copy two files from stoilyhq/codespace into your `<org>/codespace` — `.devcontainer/stoily.json` and
+`.github/workflows/stoily-update.yml` — set your old Feature options in `stoily.json`, commit, then Actions → stoily-update → **Run workflow**. Then in
 each Codespace: `git -C /workspaces/codespace checkout -- groups.txt` first (kit 1's `go` edited it
 without committing, and that local edit would stop the `git pull`), then `git pull` + Rebuild
 container. Delete `groups.txt` from the repo only after EVERY Codespace of the org has been rebuilt

@@ -20,6 +20,7 @@ store repo there is found only once cloned (opened in that Codespace), and `chec
  stoilyhq/codespace ── Use this template (once) ──▶ <org>/codespace (private)
    .devcontainer/devcontainer.json (template) ──updater, daily──▶ devcontainer.json
                                    <org>'s stoily.json ──┘        (generated)
+   (the updater's steps are in stoilyhq/codespace; your copy only says when they run)
    ghcr.io/…/stoily:<major> (the kit) ──pulled on every create/Rebuild──┘
                        Codespace ─ stores/<storeId> ← <org>/store-<storeId>
 ```
@@ -29,14 +30,15 @@ store repo there is found only once cloned (opened in that Codespace), and `chec
    "User ownership" for "member pays" (see Billing).
 1. github.com/stoilyhq/codespace → **Use this template → Create a new repository**: owner **`<org>`**,
    name **`codespace`**, **Private**.
-2. In the new repo open **`.devcontainer/stoily.json`** → ✏️ edit: set `"org"` to your org (replace
-   `YOUR-ORG`). That is the only edit a new org needs; the other values (below) are optional and can
-   stay as they are. **Commit changes.**
-3. The commit starts the **updater** (Actions → `stoily-update`, ~30 s): it renders
-   `.devcontainer/devcontainer.json` from the stoilyhq template and your `stoily.json` (the `<org>/*`
-   Codespaces grant and the Feature's options) and commits it. Wait for that commit. If it did not
-   run: Actions → stoily-update → **Run workflow** (and, if the org disables Actions, allow them for
-   this repo).
+2. Nothing to type: `"org"` in **`.devcontainer/stoily.json`** may stay `YOUR-ORG`, which means "the owner
+   of this repo" (an org you rename later gets its new name by itself, at the next daily run). The other
+   values (below) are optional. To set one: open the file → ✏️ edit → **Commit changes**.
+3. Making the repo starts the **updater** (Actions → `stoily-update`, ~30 s), and so does every commit of
+   `stoily.json`: it renders `.devcontainer/devcontainer.json` from the stoilyhq template and your
+   `stoily.json` (the `<org>/*` Codespaces grant and the Feature's options) and commits it. Wait for that
+   commit. If it did not run: Actions → stoily-update → **Run workflow**. If the org disables Actions, allow
+   them for this repo; if it allows only selected actions, allow `stoilyhq/codespace` and GitHub's own
+   (`actions/*`).
 4. **Code → Codespaces → Create codespace**. Approve the repository access it asks for with
    **Authorize and continue** (write access to `<org>/*`, so it can push the store repos).
 5. Nothing to type in the terminal: the first one sets the Codespace up and checks it, and asks for no sign-in
@@ -72,8 +74,10 @@ store repo there is found only once cloned (opened in that Codespace), and `chec
 
 Your copy also carries this repo's `test/` and docs: unused in your Codespace, and the test + release
 workflows are switched off outside `stoilyhq/codespace`.
-Delete them if you like; keep `.devcontainer/stoily.json`, `.github/stoily-render.js` and
-`.github/workflows/stoily-update.yml` (the updater).
+Delete them if you like, with `.github/stoily-render.js` and `.github/workflows/update-shared.yml` (your
+updater uses the ones in stoilyhq/codespace); keep `.devcontainer/` and `.github/workflows/stoily-update.yml`.
+(A copy made before 2026-12-28 has an updater of its own that needs its `.github/stoily-render.js`: keep that
+file there. How to tell: [Updates and versions](updates.md#which-updater-your-copy-has).)
 
 The kit's locks are on the assistants, not on people; who may do what is GitHub's (org membership and repo
 permissions) and Stoily's (each person's role on each store).
@@ -106,8 +110,9 @@ never creates the `stores` team: an org owner creates it while setting the servi
   turns member repo and team creation off by hand (org → Settings → Member privileges; the orgs that
   had store repos before kit 3.22 had both turned off by their owners on 2026-11-25). A member who can
   create teams could make a missing `stores` team themselves. Last, it writes `repoService` into
-  `stoily.json` — only once your copy's `.github/stoily-render.js` accepts
-  the key (an older copy refuses it and the updater's run goes red: copy the current renderer first).
+  `stoily.json` — in a [copy with an updater of its own](updates.md#which-updater-your-copy-has)
+  only once that copy's `.github/stoily-render.js` accepts the key (an older one refuses it and the updater's run
+  goes red: copy the current renderer first).
   `repoService` is not a Feature option: the updater checks it but never writes it into
   `devcontainer.json`, and the kit reads it from GitHub when a store needs its repo, so setting it
   needs no Rebuild.

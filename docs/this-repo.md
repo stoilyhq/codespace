@@ -6,22 +6,25 @@ What this public repo is, and how to change it.
 
 This repo is **the starter**: a GitHub template repository. **Use this template** gives your org its
 own `<org>/codespace` repo (`.devcontainer/stoily.json` with your org's values, the `devcontainer.json`
-rendered from it, the updater workflow, `.gitignore`, `prompts/`).
+rendered from it, the workflow that calls the updater, `.gitignore`, `prompts/`).
 
 Everything that runs inside the Codespace — the assistants, their settings, the rules and [the
 programs](terminal.md#the-programs) — comes from **the kit**, the [Dev Container Feature](https://containers.dev/implementors/features/)
 `ghcr.io/stoilyhq/codespace/stoily`, which that devcontainer.json pulls on every Codespace creation
 and every **Rebuild container** (kit 3.18+ also updates itself at a start). The Feature is published by Stoily; its source is not public. The
 org's updater re-renders its `devcontainer.json` from the latest tested template, so every org stays
-current with nothing to copy (except, rarely, a new updater).
+current with nothing to copy.
 
 ```
  stoilyhq/codespace (this repo, public, Template repository)
  ├─ .devcontainer/  prompts/   the STARTER → "Use this template"
  │   devcontainer.json  the TEMPLATE (Feature :<major>, YOUR-ORG)
  │   stoily.json        your org's values (org, owner, …)
- ├─ .github/stoily-render.js + workflows/stoily-update.yml
- │                  the UPDATER (runs only in an org's copy)
+ ├─ .github/workflows/stoily-update.yml   in an org's copy:
+ │   │              WHEN to update (daily, a stoily.json commit)
+ │   └─ calls ▶ .github/workflows/update-shared.yml   HERE, @main:
+ │                  the UPDATER, for every org; it runs
+ │                  .github/stoily-render.js of the last release
  └─ .github/workflows/test.yml release.yml + test/
                   the template's tests — run ONLY here
 
@@ -53,9 +56,14 @@ current with nothing to copy (except, rarely, a new updater).
   read the docs. The Feature package `ghcr.io/stoilyhq/codespace/stoily` must stay **public** on GHCR,
   or Codespaces of other accounts cannot pull it.
 - Every workflow job is guarded (Use this template copies `.github/` too): test + release by
-  `if: github.repository == 'stoilyhq/codespace'` (never in an org's copy), the updater by
-  `if: github.repository != 'stoilyhq/codespace'` (only in an org's copy: here `devcontainer.json` IS
-  the template). `test/run` pins both.
+  `if: github.repository == 'stoilyhq/codespace'` (never in an org's copy), both updater files
+  (`stoily-update.yml` and `update-shared.yml`) by `if: github.repository != 'stoilyhq/codespace'` (only for an
+  org's copy: here `devcontainer.json` IS the template). `test/run` pins all of them.
+- **`update-shared.yml` is live at the merge, for every org that calls it**, because they name it `@main`: unlike
+  the template and the renderer, which they take from the last green release, it does not wait for one. It
+  writes in their repos with their token. So try a change from another org's repo first: on a branch there, let
+  its `stoily-update.yml` name `@<the commit of your branch here>`. Never rename or delete the file. It may meet
+  the renderer of an older release, so it calls it only in the two ways every release knows (`--org`, `--source`).
 - The strings `agents` takes are ONE table on two sides: `test/run`'s block "agents table (I-C14)" (the
   renderer's) and the kit's own tests (`internal/orgagents`), each citing the other. No test reads the
   other side's copy, so a change to the table is made in both, in the same release window. A mismatch

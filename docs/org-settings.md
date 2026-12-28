@@ -26,7 +26,7 @@ is; one ⚠ line says so. Move that folder away, and the next start gets the new
 
 | Option | Default | Meaning |
 |---|---|---|
-| `org` | (required) | GitHub org of the store repos; the updater also writes the `<org>/*` Codespaces grant from it (`check` fails if the two ever differ). `YOUR-ORG` is refused. |
+| `org` | (required) | GitHub org of the store repos; the updater also writes the `<org>/*` Codespaces grant from it (`check` fails if the two ever differ). `YOUR-ORG` = the owner of this repo; a [copy with an updater of its own](updates.md#which-updater-your-copy-has) waits until you replace it. |
 | `clientPrefix` | (none) | Retired: leave it out. A store's repo is `<org>/store-<storeId>`, whatever it says. An org that still sends it keeps working. What is left of it (kit 3.66.0): with a value other than `client-`, a repo named `<org>/<clientPrefix>…` counts as [a store with an older name](stores.md#a-store-with-an-older-name-on-github) too, and gets the same warning as `client-…` and `stoily-store-…`. No such repo is opened, saved to or made. |
 | `owner` | `""` | GitHub login of the org owner. Every terminal is the same for everyone; in a Codespace of any other account, the end of an assistant started from the terminal's list also saves the store to GitHub and counts toward `maxHours` ([Members' Codespaces](org-owner.md#members-codespaces)). Empty = no one is counted. Optional: nothing needs it set. |
 | `maxHours` | `""` | Soft daily cap (whole hours, UTC day) on the assistants a member starts from the terminal's list. Side chats are not counted. Empty = none. |
