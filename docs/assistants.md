@@ -111,9 +111,9 @@ matter are also pinned by **`/etc/codex/requirements.toml`**, a file owned by ro
 reads on every start and runs under, whatever `~/.codex/config.toml`, a `-c` flag or `CODEX_HOME` says.
 Codex does not refuse another value: it runs with the allowed one instead and says so at start
 (`codex doctor` lists it as a startup warning). The kit installs it, the same for every org (one option
-changes it: [`imageGeneration`](org-settings.md#imagegeneration), kit 3.53.0, turns the image tool on), and by default it
-holds exactly these 9 lines of settings (the file also has `#` comment lines and blank lines, 41
-lines in all; `check` proves it is byte-equal to the kit's own copy):
+changes it: [`imageGeneration`](org-settings.md#imagegeneration), `"off"` turns the image tool off), and by default it
+holds these settings, and one hook of the kit (the file also has `#` comment lines and blank lines; `check` proves it is
+byte-equal to the kit's own copy):
 
 ```toml
 allowed_approval_policies = ["on-request"]
@@ -124,7 +124,7 @@ identity = { command = "/usr/local/share/stoily-codespace/libexec/stoily" }
 [permissions.filesystem]
 deny_read = ["/workspaces/.stoily-kit/**", "~/.stoily-kit/**", "/workspaces/.stoily-codex/auth.json", "/workspaces/.codespaces/shared/.env-secrets", "/workspaces/.codespaces/shared/.user-secrets.json", "/workspaces/.codespaces/shared/user-secrets-envs.json", "/workspaces/.codespaces/shared/.env", "/workspaces/.stoily-copilot", "~/.claude", "~/.gemini"]
 [features]
-image_generation = false
+image_generation = true
 ```
 
 That is: Codex always asks before leaving its sandbox, never runs without one, searches only the cached
@@ -134,10 +134,9 @@ GitHub token `go` publishes for the kit's programs), Codex's ChatGPT sign-in fil
 (`/workspaces/.stoily-codex/auth.json`; `~/.codex` is a link to `/workspaces/.stoily-codex`), the four
 Codespaces secrets files in `/workspaces/.codespaces/shared` (kit 3.26, stoilyhq/stoily#4850), GitHub
 Copilot's whole folder, `/workspaces/.stoily-copilot`, which holds Copilot's sign-in (kit 3.46.0), or the folders
-with Claude's and Antigravity's sign-ins, `~/.claude` and `~/.gemini` (kits 3.48.0 and 3.50.0), and (kit
-3.25.0, stoilyhq/stoily#4763) it has no image generation tool, whatever a ChatGPT plan offers, unless the
-org turns it on ([`imageGeneration`](org-settings.md#imagegeneration), kit 3.53.0) (the kit's `~/.codex/config.toml`
-also turns Codex's bundled `imagegen` skill off). Its ChatGPT entry hides the
+with Claude's and Antigravity's sign-ins, `~/.claude` and `~/.gemini` (kits 3.48.0 and 3.50.0). It makes and
+changes pictures when you ask (kit 3.74.0), unless the org turned that off
+([`imageGeneration`](org-settings.md#imagegeneration)). Its ChatGPT entry hides the
 sign-in file only from the commands Codex runs; Codex itself still reads it, so sign in to ChatGPT as
 before.
 

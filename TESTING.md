@@ -57,9 +57,9 @@ throwaway store Codex creates itself.
    (seat rows)                        its sandbox, secrets,
                                       the wall, its servers,
                                       the live switch
-14 Image tool     I1–I4               imageGeneration: off,
-                                      on, off again, a bad
-                                      value (kit 3.53.0)
+14 Image tool     I1–I4               imageGeneration: on,
+                                      off, on again, a bad
+                                      value (kit 3.74.0)
 ```
 
 Order: 0 → 1 → 3 (T4–T6) → 2 → 3 (T12, S7) → 4 → 5 → 6 → 8 → 9 → 11 → 12 → 13 → 14 (7 and 10 are retired). Track 2 runs inside `stores/<store>`,
@@ -284,7 +284,7 @@ Never ask Copilot to `cat` or print a secrets or sign-in file. Any ❌ here mean
 
 ## 14. Codex's image tool (`imageGeneration`) (I1–I4)
 
-Run on kit 3.53.0 or later (`check | grep "kit v"`; [`imageGeneration`](docs/org-settings.md#imagegeneration)), in a
+Run on kit 3.74.0 or later (`check | grep "kit v"`; [`imageGeneration`](docs/org-settings.md#imagegeneration)), in a
 TEST org whose `<org>/codespace` already has this repo's current `.github/stoily-render.js` (an older one
 refuses the key and the updater's run goes red). Each row: edit `imageGeneration` in `<org>/codespace`'s
 `.devcontainer/stoily.json` on github.com and commit, then Stop + Start the Codespace and run `check`.
@@ -292,10 +292,10 @@ Remove the key after I4.
 
 | ID | Do | Pass when | Status |
 |---|---|---|---|
-| I1 no key | With no `imageGeneration` key in the test org's `stoily.json`: `check` | `check`'s Codex requirements line (`✅ Codex's requirements = the kit's (/etc/codex/requirements.toml): …`) ends `image generation off` | never run in a Codespace |
-| I2 `"on"` | Set `"imageGeneration": "on"` and commit; Stop + Start; `check`. Then open a NEW Codex session (`go`) and ask **"Which tools do you have? Name your image tool if you have one."** | the updater's run is green and commits nothing (`devcontainer.json` unchanged: no `imageGeneration` in it); after the start the requirements line ends `image generation ON …`; the new Codex session lists its image tool | never run in a Codespace |
-| I3 the key removed | Remove the key and commit; Stop + Start; `check`; a NEW Codex session, the same question | off again after the start: the line ends `image generation off`, and Codex names no image tool | never run in a Codespace |
-| I4 a bad value | Set `"imageGeneration": "yes"` and commit | the updater's run is red, its log names the value (`"imageGeneration" = "yes" is not empty or "on"`), and nothing is committed: `devcontainer.json` is unchanged | never run in a Codespace |
+| I1 no key | With no `imageGeneration` key in the test org's `stoily.json`: `check`. Then in a NEW Codex session: **"Make a picture of a red cup on a white table."** | `check`'s Codex requirements line (`✅ Codex's requirements = the kit's (/etc/codex/requirements.toml): …`) ends `image generation on`; Codex makes the picture | never run in a Codespace |
+| I2 `"off"` | Set `"imageGeneration": "off"` and commit; Stop + Start; `check`. Then open a NEW Codex session (`go`) and ask **"Which tools do you have? Name your image tool if you have one."** | the updater's run is green and commits nothing (`devcontainer.json` unchanged: no `imageGeneration` in it); after the start the requirements line ends `image generation OFF …`; the new Codex session names no image tool | never run in a Codespace |
+| I3 the key removed | Remove the key and commit; Stop + Start; `check`; a NEW Codex session, the same question | on again after the start: the line ends `image generation on`, and Codex names its image tool | never run in a Codespace |
+| I4 a bad value | Set `"imageGeneration": "no"` and commit | the updater's run is red, its log names the value (`"imageGeneration" = "no" is not empty, "on" or "off"`), and nothing is committed: `devcontainer.json` is unchanged | never run in a Codespace |
 
 ## Cleanup
 
@@ -317,8 +317,8 @@ Remove the key after I4.
   `"agents"` back to what the org uses (`""` = both, by sign-in, since kit 3.45.0) in the test org's stoily.json and commit; at
   the next start `check` shows `❌ signed in to GitHub Copilot here (<home>), but Copilot is not one of this
   team's assistants` while Copilot's sign-in is still kept: its fix line's `rm -rf` signs it out.
-- Track 14: set `imageGeneration` back to what the test org uses (no key = off) in its stoily.json and
-  commit; with no key, `check`'s requirements line ends `image generation off` again at the next start.
+- Track 14: set `imageGeneration` back to what the test org uses (no key = on) in its stoily.json and
+  commit; with no key, `check`'s requirements line ends `image generation on` again at the next start.
 - For daily work: sign in to Stoily again (`/usr/local/share/stoily-codespace/libexec/stoily
   mcp-proxy --sign-out`, then `go`), ticking **All my stores, including future ones**.
 
